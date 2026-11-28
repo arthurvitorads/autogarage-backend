@@ -72,7 +72,7 @@ export class OrdemServicoModel {
       cn_ordem: ordem.cn_ordem.toString(),
       cn_pessoa: ordem.cn_pessoa.toString(),
       responsaveis: responsaveis.map(({ pessoa }) => OrdemServicoModel.responsavel(pessoa)),
-      cn_classificacao_os: ordem.cn_classificacao_os.toString(),
+      cn_classificacao_os: ordem.cn_classificacao_os?.toString() ?? null,
       an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
       cn_venda: venda?.cn_venda.toString() ?? null,
       bo_pode_reabrir:

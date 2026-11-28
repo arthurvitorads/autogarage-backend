@@ -172,7 +172,7 @@ model OrdOrdemServico {
   cn_ordem BigInt   @id @default(autoincrement()) @db.BigInt
   nm_numero        Int      @unique @default(autoincrement())
   cn_pessoa        BigInt   @db.BigInt
-  cn_classificacao_os BigInt   @db.BigInt @map("cn_status_os")
+  cn_classificacao_os BigInt?  @db.BigInt @map("cn_status_os")
   ca_status       String   @default("ABERTO")
   an_motivo_cancelamento String @default("")
   dt_inicio       DateTime? @db.Timestamptz(6)
@@ -193,7 +193,7 @@ model OrdOrdemServico {
   dt_inc           DateTime @default(now()) @db.Timestamptz(6)
   dt_alt           DateTime @default(now()) @db.Timestamptz(6)
   pessoa CadPessoa @relation(fields: [cn_pessoa], references: [cn_pessoa], onDelete: Restrict, onUpdate: Cascade, map: "fk_ord_ordem_servico_1")
-  classificacao OrdClassificacaoOs @relation(fields: [cn_classificacao_os], references: [cn_classificacao_os], onDelete: Restrict, onUpdate: Cascade, map: "fk_ord_ordem_servico_2")
+  classificacao OrdClassificacaoOs? @relation(fields: [cn_classificacao_os], references: [cn_classificacao_os], onDelete: Restrict, onUpdate: Cascade, map: "fk_ord_ordem_servico_2")
   responsavel CadPessoa? @relation("ResponsavelOrdem", fields: [cn_responsavel], references: [cn_pessoa], onDelete: Restrict, onUpdate: Cascade)
   responsaveis OrdResponsavelOs[]
   evidencias OrdEvidenciaOs[]

@@ -24,7 +24,7 @@ export interface IManutClassificacaoOrdemServico {
 export interface IManutOrdemServico {
   cn_pessoa: bigint
   cn_responsaveis?: bigint[]
-  cn_classificacao_os: bigint
+  cn_classificacao_os: bigint | null
   dt_entrada: Date
   dt_previsao: Date | null
   an_placa: string

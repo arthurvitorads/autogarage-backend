@@ -335,10 +335,12 @@ export class OrdemServicoRepository {
         })
         if (!pessoa?.bo_sts_reg || !pessoa.bo_categ_cliente)
           throw new ApiError(400, 'Selecione um cliente ativo.')
-        const status = await transaction.ordClassificacaoOs.findUnique({
-          where: { cn_classificacao_os: data.cn_classificacao_os },
-        })
-        if (!status?.bo_sts_reg) throw new ApiError(400, 'Selecione uma classificação ativa.')
+        if (data.cn_classificacao_os !== null) {
+          const classificacao = await transaction.ordClassificacaoOs.findUnique({
+            where: { cn_classificacao_os: data.cn_classificacao_os },
+          })
+          if (!classificacao?.bo_sts_reg) throw new ApiError(400, 'Selecione uma classificação ativa.')
+        }
 
         let nomeResponsavel = existente?.an_responsavel ?? ''
         if (cn_responsaveis !== undefined) {
