@@ -11,13 +11,6 @@ import { MAX_ORDER_EVIDENCES, MAX_ORDER_EVIDENCE_BYTES } from '../interfaces/ord
 import { DataValidator as Data } from './data.validator.js'
 
 export class OrdemServicoValidator {
-  static validarAcaoTempo(body: unknown): 'INICIAR' | 'PAUSAR' | 'FINALIZAR' {
-    const { acao } = Data.object(body)
-    if (acao !== 'INICIAR' && acao !== 'PAUSAR' && acao !== 'FINALIZAR')
-      throw new ApiError(400, 'Ação de tempo inválida.')
-    return acao
-  }
-
   static validarFiltros(query: unknown): IFiltroOrdemServico {
     const data = Data.object(query ?? {})
     const status = this.filtroLista(data.status).map((value) => {
@@ -58,7 +51,7 @@ export class OrdemServicoValidator {
 
   static validarMovimento(body: unknown): IMovimentoOrdemServico {
     const data = Data.object(body)
-    if (data.acao !== 'INICIAR' && data.acao !== 'FINALIZAR' && data.acao !== 'CANCELAR')
+    if (data.acao !== 'INICIAR' && data.acao !== 'FINALIZAR' && data.acao !== 'CANCELAR' && data.acao !== 'REABRIR')
       throw new ApiError(400, 'Ação inválida.')
     return {
       acao: data.acao,

@@ -1,5 +1,5 @@
 export type TStatusOrdemServico = 'ABERTO' | 'EM_ANDAMENTO' | 'FINALIZADO' | 'CANCELADO'
-export type TAcaoOrdemServico = 'INICIAR' | 'FINALIZAR' | 'CANCELAR'
+export type TAcaoOrdemServico = 'INICIAR' | 'FINALIZAR' | 'CANCELAR' | 'REABRIR'
 
 export interface IFiltroOrdemServico {
   status?: TStatusOrdemServico[]

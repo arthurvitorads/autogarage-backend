@@ -110,13 +110,4 @@ export class OrdemServicoService {
     return this.ordemServico.manutRemoverItem(codigoOrdem, codigoItem)
   }
 
-  async manutTempoItem(
-    codigoOrdem: bigint,
-    codigoItem: bigint,
-    acao: 'INICIAR' | 'PAUSAR' | 'FINALIZAR',
-  ) {
-    return OrdemServicoModel.item(
-      await this.ordemServico.manutTempoItem(codigoOrdem, codigoItem, acao),
-    )
-  }
 }

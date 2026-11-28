@@ -10,7 +10,7 @@ export class FaturamentoController {
 
   view = (request: FastifyRequest) => {
     const { page, limit, search } = PaginationValidator.parse(request.body)
-    return this.service.view(page, limit, search)
+    return this.service.view(page, limit, search, FaturamentoValidator.status(request.body))
   }
 
   detalhar = (request: FastifyRequest) =>
@@ -19,8 +19,19 @@ export class FaturamentoController {
   manutInc = (request: FastifyRequest) => {
     if (!request.firebaseUser?.uid) throw new ApiError(401, 'Usuário não autenticado.')
     return this.service.manutInc(
-      FaturamentoValidator.manutInc(request.body),
+      FaturamentoValidator.manut(request.body),
       request.firebaseUser.uid,
+      FaturamentoValidator.chave(request.body),
     )
+  }
+  manutFaturar = (request: FastifyRequest) =>
+    this.service.manutFaturar(this.id(request), FaturamentoValidator.manut(request.body))
+
+  manutCancelar = (request: FastifyRequest) => this.service.manutCancelar(this.id(request))
+
+  manutEstornar = (request: FastifyRequest) => this.service.manutEstornar(this.id(request))
+
+  private id(request: FastifyRequest) {
+    return DataValidator.id(DataValidator.object(request.body).cn_venda)
   }
 }

@@ -9,7 +9,6 @@ import type {
 } from '../interfaces/ordem-servico.js'
 import { MAX_ORDER_EVIDENCES } from '../interfaces/ordem-servico.js'
 import { ApiError } from '../interfaces/error.js'
-import { TempoItemOrdemServicoRepository } from './tempo-item-ordem-servico.repository.js'
 
 const selecionarResponsavel = {
   cn_pessoa: true,
@@ -83,7 +82,7 @@ export class OrdemServicoRepository {
       this.db.ordOrdemServico.findMany({
         where,
         include: {
-          venda: { select: { cn_venda: true } },
+          venda: { select: { cn_venda: true, ca_status: true } },
           pessoa: true,
           responsaveis: incluirResponsaveis,
           itens: { orderBy: { cn_item: 'asc' } },
@@ -230,7 +229,7 @@ export class OrdemServicoRepository {
     return this.db.ordOrdemServico.findUnique({
       where: { cn_ordem: id },
       include: {
-        venda: { select: { cn_venda: true } },
+        venda: { select: { cn_venda: true, ca_status: true } },
         pessoa: true,
         responsaveis: incluirResponsaveis,
         itens: { orderBy: { cn_item: 'asc' } },
@@ -279,24 +278,27 @@ export class OrdemServicoRepository {
   manutMovimentar(id: bigint, dados: IMovimentoOrdemServico) {
     return this.db.$transaction(
       async (transaction) => {
-        const ordem = await this.buscarOrdemEditavel(transaction, id)
+        const ordem = await transaction.ordOrdemServico.findUnique({
+          where: { cn_ordem: id },
+          include: { venda: { select: { ca_status: true } } },
+        })
+        if (!ordem) throw new ApiError(404, 'Ordem de serviço não encontrada.')
+        if (dados.acao === 'REABRIR') {
+          if (ordem.ca_status !== 'FINALIZADO' || (ordem.venda && ordem.venda.ca_status !== 'CANCELADA'))
+            throw new ApiError(409, 'Só é possível reabrir uma O.S. finalizada sem venda ativa.')
+        } else if (ordem.ca_status === 'FINALIZADO' || ordem.ca_status === 'CANCELADO') {
+          throw new ApiError(409, 'Esta ordem está encerrada e permite apenas consulta.')
+        }
         if (
           (dados.acao === 'INICIAR' && ordem.ca_status !== 'ABERTO') ||
           (dados.acao === 'FINALIZAR' && ordem.ca_status !== 'EM_ANDAMENTO')
         )
           throw new ApiError(409, 'Ação indisponível para o status atual da ordem.')
         const agora = new Date()
-        const servicos = await transaction.ordItemOs.findMany({
-          where: { cn_ordem: id, ca_tipo: 'SERVICO' },
-        })
-        for (const item of servicos) {
-          if (dados.acao === 'INICIAR' && item.ca_status_servico === 'PENDENTE')
-            await TempoItemOrdemServicoRepository.start(transaction, item, agora)
-          if (dados.acao !== 'INICIAR' && item.ca_status_servico !== 'FINALIZADO')
-            await TempoItemOrdemServicoRepository.stop(transaction, item, agora, dados.acao)
-        }
         const data =
-          dados.acao === 'INICIAR'
+          dados.acao === 'REABRIR'
+            ? { ca_status: 'ABERTO' }
+            : dados.acao === 'INICIAR'
             ? { ca_status: 'EM_ANDAMENTO', dt_inicio: agora }
             : dados.acao === 'FINALIZAR'
               ? { ca_status: 'FINALIZADO', dt_finalizacao: agora }
@@ -307,9 +309,9 @@ export class OrdemServicoRepository {
                 }
         return transaction.ordOrdemServico.update({
           where: { cn_ordem: id },
-          data: { ...data, dt_alt: agora },
+          data: dados.acao === 'REABRIR' ? data : { ...data, dt_alt: agora },
           include: {
-            venda: { select: { cn_venda: true } },
+            venda: { select: { cn_venda: true, ca_status: true } },
             pessoa: true,
             responsaveis: incluirResponsaveis,
             itens: true,
@@ -407,7 +409,7 @@ export class OrdemServicoRepository {
         return transaction.ordOrdemServico.findUniqueOrThrow({
           where: { cn_ordem: order.cn_ordem },
           include: {
-            venda: { select: { cn_venda: true } },
+            venda: { select: { cn_venda: true, ca_status: true } },
             pessoa: true,
             responsaveis: incluirResponsaveis,
             itens: { orderBy: { cn_item: 'asc' } },
@@ -421,7 +423,7 @@ export class OrdemServicoRepository {
   manutItem(codigoOrdem: bigint, codigoItem: bigint | null, dados: IManutItemOrdemServico) {
     return this.db.$transaction(
       async (transaction) => {
-        const ordem = await this.buscarOrdemEditavel(transaction, codigoOrdem)
+        await this.buscarOrdemEditavel(transaction, codigoOrdem)
         const existente =
           codigoItem === null
             ? null
@@ -430,16 +432,17 @@ export class OrdemServicoRepository {
               })
         if (codigoItem !== null && !existente)
           throw new ApiError(404, 'Item não encontrado nesta ordem.')
-        if (
-          existente &&
-          existente.ca_tipo === 'SERVICO' &&
-          existente.ca_status_servico !== 'PENDENTE' &&
-          (dados.ca_tipo !== 'SERVICO' || dados.cn_servico !== existente.cn_servico)
-        )
-          throw new ApiError(
-            409,
-            'Não é possível substituir um serviço cuja contagem já foi iniciada.',
-          )
+        const acumulado =
+          codigoItem === null && dados.ca_tipo === 'PRODUTO'
+            ? await transaction.ordItemOs.findFirst({
+                where: { cn_ordem: codigoOrdem, ca_tipo: 'PRODUTO', cn_produto: dados.cn_produto },
+                orderBy: { cn_item: 'asc' },
+              })
+            : null
+        const quantidade = new Prisma.Decimal(dados.qt_quantidade).plus(acumulado?.qt_quantidade ?? 0)
+        if (quantidade.greaterThan('999999999.999'))
+          throw new ApiError(400, 'Quantidade do item excede o limite permitido.')
+        const valorUnitario = acumulado?.vl_unitario ?? dados.vl_unitario
         // Restore the previous movement before applying the new one; rollback covers both.
         if (existente?.cn_produto != null)
           await transaction.cadProduto.update({
@@ -476,23 +479,26 @@ export class OrdemServicoRepository {
           if (!servico?.bo_sts_reg) throw new ApiError(400, 'Serviço inativo ou inexistente.')
           descricao = servico.an_nome
         }
-        const total = new Prisma.Decimal(dados.qt_quantidade)
-          .mul(dados.vl_unitario)
+        const total = quantidade
+          .mul(valorUnitario)
           .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
         if (total.mul(100).greaterThan(Number.MAX_SAFE_INTEGER))
           throw new ApiError(400, 'Total do item excede o limite permitido.')
         const data = {
           ...dados,
+          qt_quantidade: quantidade,
+          vl_unitario: valorUnitario,
           cn_ordem: codigoOrdem,
           an_descr: descricao,
           ca_unidade: unidade,
           vl_total: total,
         }
+        const idItem = codigoItem ?? acumulado?.cn_item ?? null
         const item =
-          codigoItem === null
+          idItem === null
             ? await transaction.ordItemOs.create({ data })
             : await transaction.ordItemOs.update({
-                where: { cn_item: codigoItem },
+                where: { cn_item: idItem },
                 data: { ...data, dt_alt: new Date() },
               })
         const soma = await transaction.ordItemOs.aggregate({
@@ -505,12 +511,6 @@ export class OrdemServicoRepository {
           where: { cn_ordem: codigoOrdem },
           data: { dt_alt: new Date() },
         })
-        if (
-          item.ca_tipo === 'SERVICO' &&
-          item.ca_status_servico === 'PENDENTE' &&
-          ordem.ca_status === 'EM_ANDAMENTO'
-        )
-          return TempoItemOrdemServicoRepository.start(transaction, item, new Date())
         return item
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -525,8 +525,6 @@ export class OrdemServicoRepository {
           where: { cn_item: codigoItem, cn_ordem: codigoOrdem },
         })
         if (!item) throw new ApiError(404, 'Item não encontrado nesta ordem.')
-        if (item.ca_tipo === 'SERVICO' && item.ca_status_servico !== 'PENDENTE')
-          throw new ApiError(409, 'Serviço com contagem iniciada não pode ser removido.')
         if (item.cn_produto !== null)
           await transaction.cadProduto.update({
             where: { cn_produto: item.cn_produto },
@@ -545,33 +543,7 @@ export class OrdemServicoRepository {
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     )
   }
-  manutTempoItem(
-    codigoOrdem: bigint,
-    codigoItem: bigint,
-    acao: 'INICIAR' | 'PAUSAR' | 'FINALIZAR',
-  ) {
-    return this.db.$transaction(
-      async (transaction) => {
-        const ordem = await this.buscarOrdemEditavel(transaction, codigoOrdem)
-        if (ordem.ca_status !== 'EM_ANDAMENTO')
-          throw new ApiError(409, 'Inicie a ordem antes de contar o tempo do serviço.')
-        const item = await transaction.ordItemOs.findFirst({
-          where: { cn_item: codigoItem, cn_ordem: codigoOrdem },
-        })
-        if (!item || item.ca_tipo !== 'SERVICO')
-          throw new ApiError(404, 'Item de serviço não encontrado nesta ordem.')
-        if (acao === 'INICIAR')
-          return TempoItemOrdemServicoRepository.start(transaction, item, new Date())
-        if (
-          (acao === 'PAUSAR' && item.ca_status_servico !== 'EM_ANDAMENTO') ||
-          (acao === 'FINALIZAR' && !['EM_ANDAMENTO', 'PAUSADO'].includes(item.ca_status_servico))
-        )
-          throw new ApiError(409, 'Ação indisponível para o estado atual do serviço.')
-        return TempoItemOrdemServicoRepository.stop(transaction, item, new Date(), acao)
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    )
-  }
+
 }
 
 export type IOrdemServicoRepository = Pick<
@@ -592,5 +564,4 @@ export type IOrdemServicoRepository = Pick<
   | 'manutMovimentar'
   | 'manutItem'
   | 'manutRemoverItem'
-  | 'manutTempoItem'
 >

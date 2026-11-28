@@ -6,9 +6,10 @@ export class CatalogoService {
   async param() {
     const [produtos, servicos] = await this.catalogoRepository.param()
     return {
-      produtos: produtos.map(({ cn_produto, an_nome, ca_unidade, vl_venda }) => ({
+      produtos: produtos.map(({ cn_produto, an_nome, an_referencia, ca_unidade, vl_venda }) => ({
         cn_produto,
         an_nome,
+        an_referencia,
         ca_unidade,
         vl_preco: Number(vl_venda),
       })),

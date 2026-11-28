@@ -1,9 +1,20 @@
-import type { IManutItemOrdemServico } from './ordem-servico.js'
+export type TStatusVenda = 'ABERTA' | 'CANCELADA' | 'FATURADA'
+
+export interface IItemVendaEntrada {
+  ca_tipo: 'PROD' | 'SERV'
+  cn_produto: number | null
+  cn_servico: number | null
+  qt_quantidade: number
+  vl_unitario: number
+}
 
 export interface IManutVenda {
   cn_pessoa: bigint
   cn_ordem: bigint | null
   an_obs: string
-  ca_chave_requisicao: string
-  itens: IManutItemOrdemServico[]
+  vl_desconto_prod: number
+  vl_acrescimo_prod: number
+  vl_desconto_serv: number
+  vl_acrescimo_serv: number
+  itens: IItemVendaEntrada[]
 }

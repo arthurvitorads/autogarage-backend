@@ -322,14 +322,14 @@ model CadEndereco {
 
 model OrdTempoItemOs {
   cn_tempo_item_os BigInt   @id @default(autoincrement()) @db.BigInt
-  cn_item          BigInt   @db.BigInt
+  cn_item          BigInt?   @db.BigInt
   dt_inicio        DateTime @db.Timestamptz(6)
   dt_fim           DateTime? @db.Timestamptz(6)
   qt_segundos      Int      @default(0)
   ca_encerramento  String?
   dt_inc           DateTime @default(now()) @db.Timestamptz(6)
   dt_alt           DateTime @default(now()) @db.Timestamptz(6)
-  item OrdItemOs @relation(fields: [cn_item], references: [cn_item], onDelete: Restrict, onUpdate: Cascade, map: "fk_ord_tempo_item_os_1")
+  item OrdItemOs? @relation(fields: [cn_item], references: [cn_item], onDelete: SetNull, onUpdate: Cascade, map: "fk_ord_tempo_item_os_1")
   @@index([cn_item], map: "idx_ord_tempo_item_os_1")
   @@map("ord_tempo_item_os")
 }
@@ -341,7 +341,8 @@ model FatVenda {
   cn_ordem BigInt?  @unique @db.BigInt
   ca_chave_requisicao String @unique
   ca_hash_requisicao String
-  ca_origem        String
+  nu_ordem         Int?
+  ca_status        String   @default("ABERTA")
   an_cliente       String
   ca_documento     String
   an_email         String   @default("")
@@ -349,7 +350,11 @@ model FatVenda {
   an_endereco      String   @default("")
   an_obs           String   @default("")
   ca_id_firebase   String
-  dt_venda         DateTime @default(now()) @db.Timestamptz(6)
+  dt_faturamento   DateTime? @db.Timestamptz(6)
+  vl_desconto_prod Decimal @default(0) @db.Decimal(11, 2)
+  vl_acrescimo_prod Decimal @default(0) @db.Decimal(11, 2)
+  vl_desconto_serv Decimal @default(0) @db.Decimal(11, 2)
+  vl_acrescimo_serv Decimal @default(0) @db.Decimal(11, 2)
   vl_total         Decimal  @db.Decimal(20, 2)
   dt_inc           DateTime @default(now()) @db.Timestamptz(6)
   dt_alt           DateTime @default(now()) @db.Timestamptz(6)
@@ -357,7 +362,7 @@ model FatVenda {
   ordem OrdOrdemServico? @relation(fields: [cn_ordem], references: [cn_ordem], onDelete: Restrict, onUpdate: Cascade, map: "fk_fat_venda_2")
   itens FatItemVenda[]
   @@index([cn_pessoa], map: "idx_fat_venda_1")
-  @@index([dt_venda], map: "idx_fat_venda_2")
+  @@index([dt_faturamento], map: "idx_fat_venda_2")
   @@map("fat_venda")
 }
 
@@ -378,7 +383,7 @@ model FatItemVenda {
   dt_inc           DateTime @default(now()) @db.Timestamptz(6)
   dt_alt           DateTime @default(now()) @db.Timestamptz(6)
   venda FatVenda @relation(fields: [cn_venda], references: [cn_venda], onDelete: Restrict, onUpdate: Cascade, map: "fk_fat_item_venda_1")
-  itemOs OrdItemOs? @relation(fields: [cn_item_os], references: [cn_item], onDelete: Restrict, onUpdate: Cascade, map: "fk_fat_item_venda_2")
+  itemOs OrdItemOs? @relation(fields: [cn_item_os], references: [cn_item], onDelete: SetNull, onUpdate: Cascade, map: "fk_fat_item_venda_2")
   produto CadProduto? @relation(fields: [cn_produto], references: [cn_produto], onDelete: Restrict, onUpdate: Cascade, map: "fk_fat_item_venda_3")
   servico CadServico? @relation(fields: [cn_servico], references: [cn_servico], onDelete: Restrict, onUpdate: Cascade, map: "fk_fat_item_venda_4")
   @@index([cn_venda], map: "idx_fat_item_venda_1")

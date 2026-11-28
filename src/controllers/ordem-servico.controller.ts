@@ -109,13 +109,6 @@ export class OrdemServicoController {
   manutRemoverItem = (request: FastifyRequest) =>
     this.service.manutRemoverItem(this.id(request), this.codigoItem(request))
 
-  manutTempoItem = (request: FastifyRequest) =>
-    this.service.manutTempoItem(
-      this.id(request),
-      this.codigoItem(request),
-      OrdemServicoValidator.validarAcaoTempo(request.body),
-    )
-
   private id(request: FastifyRequest) {
     return DataValidator.id(DataValidator.object(request.body).cn_ordem)
   }

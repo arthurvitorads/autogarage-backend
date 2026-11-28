@@ -100,7 +100,7 @@ export class OrdemServicoRoutes {
       200,
     )
     router.post(
-      '/ordensServico/manut/movimentar',
+      '/ordensServico/movimentar/manut',
       this.controller.manutMovimentar,
       [['ORDEM_SERVICO', 1]],
       200,
@@ -115,12 +115,6 @@ export class OrdemServicoRoutes {
     router.post(
       '/ordensServico/itens/manut/remover',
       this.controller.manutRemoverItem,
-      [['ORDEM_SERVICO', 1]],
-      200,
-    )
-    router.post(
-      '/ordensServico/itens/manut/tempo',
-      this.controller.manutTempoItem,
       [['ORDEM_SERVICO', 1]],
       200,
     )

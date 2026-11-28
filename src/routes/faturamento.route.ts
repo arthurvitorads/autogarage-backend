@@ -7,6 +7,10 @@ export class FaturamentoRoutes {
   register(router: ApiRouter) {
     router.post('/faturamento/vendas/view', this.controller.view, [['FATURAMENTO', 2]], 200)
     router.post('/faturamento/vendas/detalhar', this.controller.detalhar, [['FATURAMENTO', 2]], 200)
-    router.post('/faturamento/vendas/manut', this.controller.manutInc, [['FATURAMENTO', 1]])
+    const acesso = [['FATURAMENTO', 1]] as const
+    router.post('/faturamento/vendas/manut', this.controller.manutInc, acesso)
+    router.post('/faturamento/vendas/faturar/manut', this.controller.manutFaturar, acesso, 200)
+    router.post('/faturamento/vendas/cancelar/manut', this.controller.manutCancelar, acesso, 200)
+    router.post('/faturamento/vendas/estornar/manut', this.controller.manutEstornar, acesso, 200)
   }
 }

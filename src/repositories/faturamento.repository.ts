@@ -1,27 +1,31 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
-import type { IManutVenda } from '../interfaces/faturamento.js'
+import type { IManutVenda, TStatusVenda } from '../interfaces/faturamento.js'
 import { ApiError } from '../interfaces/error.js'
 import { createHash } from 'node:crypto'
+
+const incluirItens = { itens: { orderBy: { cn_item_venda: 'asc' } } } satisfies Prisma.FatVendaInclude
+type TVenda = Prisma.FatVendaGetPayload<{ include: typeof incluirItens }>
+type TProdutoQuantidade = { cn_produto?: number | null; qt_quantidade: Prisma.Decimal.Value }
 
 export class FaturamentoRepository {
   constructor(private readonly db: PrismaClient) {}
 
-  async view(page: number, limit: number, search: string) {
-    const where: Prisma.FatVendaWhereInput = search
-      ? {
-          OR: [
-            { an_cliente: { contains: search, mode: 'insensitive' } },
-            { ca_documento: { contains: search } },
-            ...(/^\d+$/.test(search) && Number(search) <= 2147483647
-              ? [{ nu_numero: Number(search) }]
-              : []),
-          ],
-        }
-      : {}
+  async view(page: number, limit: number, search: string, status?: TStatusVenda) {
+    const where: Prisma.FatVendaWhereInput = {
+      ...(status ? { ca_status: status } : {}),
+      ...(search ? {
+        OR: [
+          { an_cliente: { contains: search, mode: 'insensitive' } },
+          ...(/^\d+$/.test(search) && Number(search) <= 2147483647
+            ? [{ nu_numero: Number(search) }, { nu_ordem: Number(search) }]
+            : []),
+        ],
+      } : {}),
+    }
     const [vendas, total] = await this.db.$transaction([
       this.db.fatVenda.findMany({
         where,
-        include: { itens: true },
+        include: incluirItens,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { nu_numero: 'desc' },
@@ -32,153 +36,216 @@ export class FaturamentoRepository {
   }
 
   detalhar(id: bigint) {
-    return this.db.fatVenda.findUnique({
-      where: { cn_venda: id },
-      include: { itens: true },
+    return this.db.fatVenda.findUnique({ where: { cn_venda: id }, include: incluirItens })
+  }
+
+  manutInc(values: IManutVenda, uid: string, chave: string) {
+    const hash = createHash('sha256')
+      .update(JSON.stringify(values, (_key, value) => typeof value === 'bigint' ? value.toString() : value))
+      .digest('hex')
+    return this.transacao(async (tx) => {
+      const repetida = await tx.fatVenda.findUnique({
+        where: { ca_chave_requisicao: chave },
+        include: incluirItens,
+      })
+      if (repetida) {
+        if (repetida.ca_id_firebase !== uid || repetida.ca_hash_requisicao !== hash)
+          throw new ApiError(409, 'Chave da requisição já utilizada em outra venda.')
+        return repetida
+      }
+
+      const ordem = values.cn_ordem === null ? null : await this.buscarOrdem(tx, values.cn_ordem)
+      if (ordem?.venda) throw new ApiError(409, 'Esta O.S. já possui uma venda registrada.')
+      if (ordem && ordem.cn_pessoa !== values.cn_pessoa)
+        throw new ApiError(400, 'O cliente deve ser o mesmo da O.S.')
+      const dados = await this.prepararVenda(tx, values, [], ordem?.itens ?? [])
+      return tx.fatVenda.create({
+        data: {
+          ...dados.data,
+          cn_ordem: values.cn_ordem,
+          nu_ordem: ordem?.nu_numero ?? null,
+          ca_id_firebase: uid,
+          ca_chave_requisicao: chave,
+          ca_hash_requisicao: hash,
+          itens: { create: dados.itens },
+        },
+        include: incluirItens,
+      })
     })
   }
 
-  manutInc(values: IManutVenda, uid: string) {
-    const hash = createHash('sha256')
-      .update(
-        JSON.stringify(values, (_key, value) =>
-          typeof value === 'bigint' ? value.toString() : value,
-        ),
+  manutFaturar(id: bigint, values: IManutVenda) {
+    return this.transacao(async (tx) => {
+      const venda = await this.buscarVenda(tx, id, 'ABERTA')
+      if (values.cn_ordem !== venda.cn_ordem)
+        throw new ApiError(400, 'O vínculo com a O.S. não pode ser alterado.')
+      const ordem = venda.cn_ordem === null ? null : await this.buscarOrdem(tx, venda.cn_ordem)
+      if (ordem && ordem.cn_pessoa !== values.cn_pessoa)
+        throw new ApiError(400, 'O cliente deve ser o mesmo da O.S.')
+      const dados = await this.prepararVenda(tx, values, venda.itens, ordem?.itens ?? [])
+      await this.movimentarEstoque(tx, dados.itens, ordem?.itens ?? [], false)
+      const agora = new Date()
+      return tx.fatVenda.update({
+        where: { cn_venda: id },
+        data: {
+          ...dados.data,
+          ca_status: 'FATURADA',
+          dt_faturamento: agora,
+          dt_alt: agora,
+          itens: { deleteMany: {}, create: dados.itens },
+        },
+        include: incluirItens,
+      })
+    })
+  }
+
+  manutCancelar(id: bigint) {
+    return this.transacao(async (tx) => {
+      await this.buscarVenda(tx, id, 'ABERTA')
+      return tx.fatVenda.update({
+        where: { cn_venda: id },
+        data: { ca_status: 'CANCELADA', cn_ordem: null, dt_alt: new Date() },
+        include: incluirItens,
+      })
+    })
+  }
+
+  manutEstornar(id: bigint) {
+    return this.transacao(async (tx) => {
+      const venda = await this.buscarVenda(tx, id, 'FATURADA')
+      const ordem = venda.cn_ordem === null ? null : await this.buscarOrdem(tx, venda.cn_ordem)
+      await this.movimentarEstoque(tx, venda.itens, ordem?.itens ?? [], true)
+      return tx.fatVenda.update({
+        where: { cn_venda: id },
+        data: { ca_status: 'ABERTA', dt_faturamento: null, dt_alt: new Date() },
+        include: incluirItens,
+      })
+    })
+  }
+
+  private transacao<T>(operacao: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return this.db.$transaction(operacao, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+  }
+
+  private async buscarVenda(tx: Prisma.TransactionClient, id: bigint, status: TStatusVenda) {
+    const venda = await tx.fatVenda.findUnique({ where: { cn_venda: id }, include: incluirItens })
+    if (!venda) throw new ApiError(404, 'Venda não encontrada.')
+    if (venda.ca_status !== status) throw new ApiError(409, 'Operação indisponível para o status da venda.')
+    return venda
+  }
+
+  private async buscarOrdem(tx: Prisma.TransactionClient, id: bigint) {
+    const ordem = await tx.ordOrdemServico.findUnique({
+      where: { cn_ordem: id },
+      include: { itens: { include: { produto: true } }, venda: { select: { cn_venda: true } } },
+    })
+    if (!ordem || ordem.ca_status !== 'FINALIZADO')
+      throw new ApiError(409, 'A O.S. deve estar finalizada para registrar ou faturar a venda.')
+    return ordem
+  }
+
+  private async prepararVenda(
+    tx: Prisma.TransactionClient,
+    values: IManutVenda,
+    anteriores: TVenda['itens'],
+    itensOrdem: Awaited<ReturnType<FaturamentoRepository['buscarOrdem']>>['itens'],
+  ) {
+    const pessoa = await tx.cadPessoa.findUnique({
+      where: { cn_pessoa: values.cn_pessoa },
+      include: { endereco: { include: { estado: { select: { ca_uf: true } } } } },
+    })
+    if (!pessoa) throw new ApiError(404, 'Cliente não encontrado.')
+    if (values.cn_ordem === null && (!pessoa.bo_sts_reg || !pessoa.bo_categ_cliente))
+      throw new ApiError(400, 'Selecione um cliente ativo.')
+
+    const idsProdutos = values.itens.flatMap((item) => item.cn_produto === null ? [] : [item.cn_produto])
+    const idsServicos = values.itens.flatMap((item) => item.cn_servico === null ? [] : [item.cn_servico])
+    const [produtos, servicos] = await Promise.all([
+      tx.cadProduto.findMany({ where: { cn_produto: { in: idsProdutos } } }),
+      tx.cadServico.findMany({ where: { cn_servico: { in: idsServicos } } }),
+    ])
+    const itens = values.itens.map((item) => {
+      const anterior = anteriores.find((linha) =>
+        linha.ca_tipo === item.ca_tipo && linha.cn_produto === item.cn_produto && linha.cn_servico === item.cn_servico,
       )
-      .digest('hex')
-    return this.db.$transaction(
-      async (transaction) => {
-        const repetida = await transaction.fatVenda.findUnique({
-          where: { ca_chave_requisicao: values.ca_chave_requisicao },
-          include: { itens: true },
-        })
-        if (repetida) {
-          if (repetida.ca_id_firebase !== uid || repetida.ca_hash_requisicao !== hash)
-            throw new ApiError(409, 'Chave da requisição já utilizada em outra venda.')
-          return repetida
-        }
-        const pessoa = await transaction.cadPessoa.findUnique({
-          where: { cn_pessoa: values.cn_pessoa },
-          include: { endereco: { include: { estado: { select: { ca_uf: true } } } } },
-        })
-        if (!pessoa) throw new ApiError(404, 'Cliente não encontrado.')
-        const itens: Prisma.FatItemVendaUncheckedCreateWithoutVendaInput[] = []
-        if (values.cn_ordem) {
-          const ordem = await transaction.ordOrdemServico.findUnique({
-            where: { cn_ordem: values.cn_ordem },
-            include: { itens: { include: { produto: true } }, venda: true },
-          })
-          if (!ordem || ordem.ca_status !== 'FINALIZADO' || !ordem.itens.length)
-            throw new ApiError(409, 'A O.S. deve estar finalizada e conter itens para gerar venda.')
-          if (ordem.venda) throw new ApiError(409, 'Esta O.S. já possui uma venda registrada.')
-          if (ordem.cn_pessoa !== values.cn_pessoa)
-            throw new ApiError(400, 'O cliente deve ser o mesmo da O.S.')
-          for (const item of ordem.itens) {
-            itens.push({
-              cn_item_os: item.cn_item,
-              ca_tipo: item.ca_tipo,
-              cn_produto: item.cn_produto,
-              cn_servico: item.cn_servico,
-              an_descr: item.an_descr,
-              ca_unidade: item.ca_unidade,
-              qt_quantidade: item.qt_quantidade,
-              vl_unitario: item.vl_unitario,
-              vl_total: item.vl_total,
-              vl_custo: item.produto?.vl_custo ?? 0,
-              qt_tempo_segundos: item.qt_tempo_segundos,
-            })
-          }
-        } else {
-          if (!pessoa.bo_sts_reg || !pessoa.bo_categ_cliente)
-            throw new ApiError(400, 'Selecione um cliente ativo.')
-          // Ordem fixa de produtos reduz conflitos entre vendas concorrentes.
-          const entrada = values.itens
-            .slice()
-            .sort((a, b) => (a.cn_produto ?? 0) - (b.cn_produto ?? 0))
-          for (const item of entrada) {
-            let descricao: string
-            let unidade = ''
-            let custo: Prisma.Decimal | number = 0
-            if (item.ca_tipo === 'PRODUTO') {
-              const produto = await transaction.cadProduto.findUnique({
-                where: { cn_produto: item.cn_produto! },
-              })
-              if (!produto?.bo_sts_reg) throw new ApiError(400, 'Produto inativo ou inexistente.')
-              const saldo = await transaction.cadProduto.updateMany({
-                where: {
-                  cn_produto: produto.cn_produto,
-                  qt_estoque: { gte: item.qt_quantidade },
-                },
-                data: {
-                  qt_estoque: { decrement: item.qt_quantidade },
-                  dt_alt: new Date(),
-                },
-              })
-              if (saldo.count !== 1)
-                throw new ApiError(409, 'Estoque insuficiente para ' + produto.an_nome + '.')
-              descricao = produto.an_nome
-              unidade = produto.ca_unidade
-              custo = produto.vl_custo
-            } else {
-              const servico = await transaction.cadServico.findUnique({
-                where: { cn_servico: item.cn_servico! },
-              })
-              if (!servico?.bo_sts_reg) throw new ApiError(400, 'Serviço inativo ou inexistente.')
-              descricao = servico.an_nome
-            }
-            itens.push({
-              ...item,
-              an_descr: descricao,
-              ca_unidade: unidade,
-              vl_custo: custo,
-              vl_total: new Prisma.Decimal(item.qt_quantidade)
-                .mul(item.vl_unitario)
-                .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
-            })
-          }
-        }
-        const total = itens.reduce(
-          (soma, item) => soma.add(item.vl_total as Prisma.Decimal.Value),
-          new Prisma.Decimal(0),
-        )
-        if (total.mul(100).greaterThan(Number.MAX_SAFE_INTEGER))
-          throw new ApiError(400, 'Total da venda excede o limite permitido.')
-        const endereco = pessoa.endereco
-        return transaction.fatVenda.create({
-          data: {
-            cn_pessoa: pessoa.cn_pessoa,
-            cn_ordem: values.cn_ordem,
-            ca_origem: values.cn_ordem ? 'ORDEM_SERVICO' : 'DIRETA',
-            an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
-            ca_documento: pessoa.ca_cpf ?? pessoa.ca_cnpj ?? '',
-            an_email: pessoa.an_email ?? '',
-            an_telefone: pessoa.an_telefone ?? '',
-            an_endereco: endereco
-              ? [
-                  endereco.an_logradouro,
-                  endereco.an_numero,
-                  endereco.an_complemento,
-                  endereco.an_bairro,
-                  endereco.an_cidade,
-                  endereco.estado?.ca_uf,
-                  endereco.ca_cep,
-                ]
-                  .filter(Boolean)
-                  .join(', ')
-              : '',
-            an_obs: values.an_obs,
-            ca_id_firebase: uid,
-            ca_chave_requisicao: values.ca_chave_requisicao,
-            ca_hash_requisicao: hash,
-            vl_total: total,
-            itens: { create: itens },
-          },
-          include: { itens: true },
-        })
+      const origem = itensOrdem.find((linha) =>
+        linha.cn_produto === item.cn_produto && linha.cn_servico === item.cn_servico,
+      )
+      const produto = produtos.find((registro) => registro.cn_produto === item.cn_produto)
+      const catalogo = produto ?? servicos.find((registro) => registro.cn_servico === item.cn_servico)
+      if (!catalogo?.bo_sts_reg && !anterior && !origem)
+        throw new ApiError(400, 'Selecione um produto ou serviço ativo.')
+      return {
+        ...item,
+        an_descr: anterior?.an_descr ?? origem?.an_descr ?? catalogo?.an_nome ?? '',
+        ca_unidade: anterior?.ca_unidade ?? origem?.ca_unidade ?? produto?.ca_unidade ?? '',
+        vl_custo: anterior?.vl_custo ?? origem?.produto?.vl_custo ?? produto?.vl_custo ?? 0,
+        qt_tempo_segundos: anterior?.qt_tempo_segundos ?? origem?.qt_tempo_segundos ?? 0,
+        vl_total: new Prisma.Decimal(item.qt_quantidade).mul(item.vl_unitario)
+          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
+      }
+    })
+
+    const { vl_desconto_prod, vl_acrescimo_prod, vl_desconto_serv, vl_acrescimo_serv } = values
+    const totalGrupo = (tipo: 'PROD' | 'SERV', desconto: number, acrescimo: number) => {
+      const total = itens.reduce((soma, item) => item.ca_tipo === tipo
+        ? soma.add(item.vl_total as Prisma.Decimal.Value) : soma, new Prisma.Decimal(0))
+        .add(acrescimo).sub(desconto)
+      if (total.isNegative()) throw new ApiError(400, 'O desconto excede o valor do grupo de itens.')
+      return total
+    }
+    const vl_total = totalGrupo('PROD', vl_desconto_prod, vl_acrescimo_prod)
+      .add(totalGrupo('SERV', vl_desconto_serv, vl_acrescimo_serv))
+    if (vl_total.mul(100).greaterThan(Number.MAX_SAFE_INTEGER))
+      throw new ApiError(400, 'Total da venda excede o limite permitido.')
+    const endereco = pessoa.endereco
+    return {
+      itens,
+      data: {
+        cn_pessoa: pessoa.cn_pessoa,
+        an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
+        ca_documento: pessoa.ca_cpf ?? pessoa.ca_cnpj ?? '',
+        an_email: pessoa.an_email ?? '',
+        an_telefone: pessoa.an_telefone ?? '',
+        an_endereco: endereco ? [
+          endereco.an_logradouro, endereco.an_numero, endereco.an_complemento,
+          endereco.an_bairro, endereco.an_cidade, endereco.estado?.ca_uf, endereco.ca_cep,
+        ].filter(Boolean).join(', ') : '',
+        an_obs: values.an_obs,
+        vl_desconto_prod, vl_acrescimo_prod, vl_desconto_serv, vl_acrescimo_serv, vl_total,
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    )
+    }
+  }
+
+  private async movimentarEstoque(
+    tx: Prisma.TransactionClient,
+    venda: TProdutoQuantidade[],
+    ordem: TProdutoQuantidade[],
+    estorno: boolean,
+  ) {
+    // A O.S. já movimentou o estoque. O faturamento aplica somente a diferença.
+    const saldos = new Map<number, Prisma.Decimal>()
+    for (const [itens, sinal] of [[venda, 1], [ordem, -1]] as const) {
+      for (const item of itens) {
+        if (item.cn_produto == null) continue
+        const variacao = new Prisma.Decimal(item.qt_quantidade).mul(estorno ? -sinal : sinal)
+        saldos.set(item.cn_produto, (saldos.get(item.cn_produto) ?? new Prisma.Decimal(0)).add(variacao))
+      }
+    }
+    for (const [cn_produto, quantidade] of [...saldos].sort(([a], [b]) => a - b)) {
+      if (quantidade.isZero()) continue
+      const { count } = await tx.cadProduto.updateMany({
+        where: {
+          cn_produto,
+          ...(quantidade.isPositive() ? { qt_estoque: { gte: quantidade } } : {}),
+        },
+        data: { qt_estoque: { decrement: quantidade }, dt_alt: new Date() },
+      })
+      if (!count) throw new ApiError(409, 'Estoque insuficiente para o produto ' + cn_produto + '.')
+    }
   }
 }
 
-export type IFaturamentoRepository = Pick<FaturamentoRepository, 'view' | 'detalhar' | 'manutInc'>
+export type IFaturamentoRepository = Pick<FaturamentoRepository,
+  'view' | 'detalhar' | 'manutInc' | 'manutFaturar' | 'manutCancelar' | 'manutEstornar'
+>

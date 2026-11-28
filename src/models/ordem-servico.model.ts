@@ -55,7 +55,6 @@ export class OrdemServicoModel {
       qt_quantidade: Number(item.qt_quantidade),
       vl_unitario: Number(item.vl_unitario),
       vl_total: Number(item.vl_total),
-      dt_servidor: new Date().toISOString(),
     }
   }
 
@@ -64,7 +63,7 @@ export class OrdemServicoModel {
       pessoa: CadPessoa
       itens: OrdItemOs[]
       responsaveis: { pessoa: Parameters<typeof OrdemServicoModel.responsavel>[0] }[]
-      venda?: { cn_venda: bigint } | null
+      venda?: { cn_venda: bigint; ca_status: string } | null
     },
   ) {
     const { pessoa, itens, venda, responsaveis, cn_responsavel: _codigoLegado, ...data } = ordem
@@ -76,6 +75,7 @@ export class OrdemServicoModel {
       cn_classificacao_os: ordem.cn_classificacao_os.toString(),
       an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
       cn_venda: venda?.cn_venda.toString() ?? null,
+      bo_pode_reabrir: ordem.ca_status === 'FINALIZADO' && (!venda || venda.ca_status === 'CANCELADA'),
       itens: itens.map(OrdemServicoModel.item),
     }
   }

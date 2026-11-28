@@ -22,6 +22,10 @@ export class FaturamentoModel {
       cn_pessoa: venda.cn_pessoa.toString(),
       cn_ordem: venda.cn_ordem?.toString() ?? null,
       vl_total: Number(venda.vl_total),
+      vl_desconto_prod: Number(venda.vl_desconto_prod),
+      vl_acrescimo_prod: Number(venda.vl_acrescimo_prod),
+      vl_desconto_serv: Number(venda.vl_desconto_serv),
+      vl_acrescimo_serv: Number(venda.vl_acrescimo_serv),
       itens: venda.itens.map(FaturamentoModel.item),
     }
   }

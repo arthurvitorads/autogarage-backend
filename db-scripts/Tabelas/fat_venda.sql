@@ -5,7 +5,8 @@ create table if not exists fat_venda (
   cn_ordem   bigint unique,
   ca_chave_requisicao text not null unique,
   ca_hash_requisicao  text not null,
-  ca_origem          text not null check (ca_origem in ('ORDEM_SERVICO', 'DIRETA')),
+  nu_ordem           integer,
+  ca_status         text not null default 'ABERTA' check (ca_status in ('ABERTA', 'CANCELADA', 'FATURADA')),
   an_cliente         text not null,
   ca_documento       text not null,
   an_email           text not null default '',
@@ -13,25 +14,25 @@ create table if not exists fat_venda (
   an_endereco        text not null default '',
   an_obs             text not null default '',
   ca_id_firebase     text not null,
-  dt_venda           timestamptz not null default now(),
+  dt_faturamento     timestamptz,
+  vl_desconto_prod   numeric(11,2) not null default 0 check (vl_desconto_prod >= 0),
+  vl_acrescimo_prod   numeric(11,2) not null default 0 check (vl_acrescimo_prod >= 0),
+  vl_desconto_serv   numeric(11,2) not null default 0 check (vl_desconto_serv >= 0),
+  vl_acrescimo_serv   numeric(11,2) not null default 0 check (vl_acrescimo_serv >= 0),
   vl_total           numeric(20,2) not null check (vl_total >= 0),
   dt_inc             timestamptz not null default now(),
   dt_alt             timestamptz not null default now(),
   constraint fk_fat_venda_1 foreign key (cn_pessoa)
     references cad_pessoa (cn_pessoa) on delete restrict on update cascade,
   constraint fk_fat_venda_2 foreign key (cn_ordem)
-    references ord_ordem_servico (cn_ordem) on delete restrict on update cascade,
-  constraint ck_fat_venda_1 check (
-    (ca_origem = 'ORDEM_SERVICO' and cn_ordem is not null) or
-    (ca_origem = 'DIRETA' and cn_ordem is null)
-  )
+    references ord_ordem_servico (cn_ordem) on delete restrict on update cascade
 );
 
 create index if not exists idx_fat_venda_1
   on fat_venda (cn_pessoa);
 
 create index if not exists idx_fat_venda_2
-  on fat_venda (dt_venda);
+  on fat_venda (dt_faturamento);
 
 comment on column fat_venda.cn_venda is 'Identificador da venda.';
 comment on column fat_venda.nu_numero is 'Número sequencial exibido ao usuário.';
@@ -39,7 +40,8 @@ comment on column fat_venda.cn_pessoa is 'Identificador da pessoa.';
 comment on column fat_venda.cn_ordem is 'Identificador da ordem de serviço.';
 comment on column fat_venda.ca_chave_requisicao is 'Chave de idempotência da solicitação de venda.';
 comment on column fat_venda.ca_hash_requisicao is 'Hash dos dados da solicitação de venda.';
-comment on column fat_venda.ca_origem is 'Origem da venda, direta ou por ordem de serviço.';
+comment on column fat_venda.ca_status is 'Situação da venda, aberta, cancelada ou faturada.';
+comment on column fat_venda.nu_ordem is 'Número da ordem de serviço de referência.';
 comment on column fat_venda.an_cliente is 'Nome ou razão social registrado na venda.';
 comment on column fat_venda.ca_documento is 'CPF ou CNPJ registrado na venda.';
 comment on column fat_venda.an_email is 'E-mail do cliente registrado na venda.';
@@ -47,7 +49,11 @@ comment on column fat_venda.an_telefone is 'Telefone do cliente registrado na ve
 comment on column fat_venda.an_endereco is 'Endereço do cliente registrado na venda.';
 comment on column fat_venda.an_obs is 'Observações.';
 comment on column fat_venda.ca_id_firebase is 'Identificador Firebase do usuário que registrou a venda.';
-comment on column fat_venda.dt_venda is 'Data e hora da venda.';
+comment on column fat_venda.dt_faturamento is 'Data e hora em que a venda foi faturada.';
+comment on column fat_venda.vl_desconto_prod is 'Desconto aplicado aos produtos.';
+comment on column fat_venda.vl_acrescimo_prod is 'Acréscimo aplicado aos produtos.';
+comment on column fat_venda.vl_desconto_serv is 'Desconto aplicado aos serviços.';
+comment on column fat_venda.vl_acrescimo_serv is 'Acréscimo aplicado aos serviços.';
 comment on column fat_venda.vl_total is 'Valor total da venda.';
 comment on column fat_venda.dt_inc is 'Data e hora de inclusão.';
 comment on column fat_venda.dt_alt is 'Data e hora da última alteração.';
