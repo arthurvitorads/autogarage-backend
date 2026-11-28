@@ -30,7 +30,7 @@ export interface IManutOrdemServico {
   an_placa: string
   an_marca: string
   an_modelo: string
-  nu_ano: number | null
+  nm_ano: number | null
   an_cor: string
   qt_quilometragem: number | null
   an_solicitacao: string

@@ -4,8 +4,8 @@ create table if not exists ord_evidencia_os (
     on delete restrict on update cascade,
   an_nome          text not null,
   an_descr         text not null default '',
-  ca_mime          text not null check (ca_mime in ('image/jpeg', 'image/png', 'image/webp')),
-  bl_imagem        bytea not null check (octet_length(bl_imagem) between 1 and 1048576),
+  ca_mime          text not null,
+  bl_imagem        bytea not null,
   dt_inc           timestamptz not null default now()
 );
 

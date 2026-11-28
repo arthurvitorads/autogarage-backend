@@ -16,7 +16,7 @@ export class CategoriaProdutoRepository {
   manutAlt(id: number, values: IManutCategoriaProduto) {
     return this.db.$transaction(
       async (transaction) => {
-        const where = { cn_categoria_produto: id }
+        const where = { cn_categ_prod: id }
         const previous = await transaction.cadCategoriaProduto.findUnique({ where })
         if (!previous) throw new ApiError(404, 'Cadastro não encontrado.')
 

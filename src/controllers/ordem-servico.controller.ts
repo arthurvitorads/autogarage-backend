@@ -51,7 +51,7 @@ export class OrdemServicoController {
   private manutModeloVeiculo(request: FastifyRequest, alterar: boolean) {
     const dados = DataValidator.object(request.body)
     return this.service.manutModeloVeiculo(
-      alterar ? DataValidator.code(dados.cn_modelo_veiculo) : null,
+      alterar ? DataValidator.code(dados.cn_mod_veiculo) : null,
       DataValidator.code(dados.cn_marca_veiculo),
       DataValidator.text(dados.an_descr, 'a descrição'),
     )

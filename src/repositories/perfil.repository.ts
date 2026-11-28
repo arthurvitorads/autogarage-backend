@@ -19,8 +19,8 @@ export class PerfilRepository {
       modules.map((module) =>
         this.db.admPerfilAcesso.upsert({
           where: { cn_perfil_ca_modulo: { cn_perfil: id, ca_modulo: module } },
-          create: { cn_perfil: id, ca_modulo: module, nu_nivel: levels[module] ?? 3 },
-          update: { nu_nivel: levels[module] ?? 3 },
+          create: { cn_perfil: id, ca_modulo: module, nm_nivel: levels[module] ?? 3 },
+          update: { nm_nivel: levels[module] ?? 3 },
         }),
       ),
     )

@@ -13,7 +13,7 @@ export class CategoriaProdutoController {
 
   manutAlt = (request: FastifyRequest) =>
     this.service.manutAlt(
-      DataValidator.code(DataValidator.object(request.body).cn_categoria_produto),
+      DataValidator.code(DataValidator.object(request.body).cn_categ_prod),
       CategoriaProdutoValidator.parse(request.body),
     )
 }

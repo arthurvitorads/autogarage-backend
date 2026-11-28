@@ -77,10 +77,10 @@ export class OrdemServicoService {
     const { dados: orders, pagination } = response
     return ApiResponse.page({
       pagination,
-      dados: orders.map(({ cn_ordem, cn_pessoa, nu_numero, an_cliente, ca_status, itens }) => ({
+      dados: orders.map(({ cn_ordem, cn_pessoa, nm_numero, an_cliente, ca_status, itens }) => ({
         cn_ordem,
         cn_pessoa,
-        nu_numero,
+        nm_numero,
         an_cliente,
         ca_status,
         itens: itens.map(({ ca_tipo, an_descr, qt_quantidade, vl_unitario, vl_total }) => ({

@@ -8,7 +8,7 @@ export class CategoriaServicoRoutes {
     router.post('/categoriasServico/view', this.controller.view, [['CADASTROS', 2]], 200)
     router.manut(
       '/categoriasServico/manut',
-      'cn_categoria_servico',
+      'cn_categ_serv',
       this.controller.manutInc,
       this.controller.manutAlt,
       [['CADASTROS', 1]],

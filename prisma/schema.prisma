@@ -38,7 +38,7 @@ model AdmPerfil {
 model AdmPerfilAcesso {
   cn_perfil BigInt @db.BigInt
   ca_modulo String
-  nu_nivel  Int    @db.SmallInt
+  nm_nivel  Int    @db.SmallInt
 
   perfil AdmPerfil @relation(fields: [cn_perfil], references: [cn_perfil], onDelete: Cascade, onUpdate: Cascade, map: "fk_adm_perfil_acesso_1")
 
@@ -126,7 +126,6 @@ model CadServico {
   an_nome          String
   an_categoria     String   @default("")
   vl_preco         Decimal  @db.Decimal(11, 2)
-  nu_tempo_estimado Int?
   an_obs           String   @default("")
   bo_sts_reg       Boolean  @default(true)
   dt_inc           DateTime @default(now()) @db.Timestamptz(6)
@@ -137,7 +136,7 @@ model CadServico {
 }
 
 model CadCategoriaProduto {
-  cn_categoria_produto Int      @id @default(autoincrement())
+  cn_categ_prod Int      @id @default(autoincrement())
   an_descr    String
   dt_inc      DateTime @default(now()) @db.Timestamptz(6)
   dt_alt      DateTime @default(now()) @db.Timestamptz(6)
@@ -145,7 +144,7 @@ model CadCategoriaProduto {
 }
 
 model CadCategoriaServico {
-  cn_categoria_servico Int      @id @default(autoincrement())
+  cn_categ_serv Int      @id @default(autoincrement())
   an_descr    String
   dt_inc      DateTime @default(now()) @db.Timestamptz(6)
   dt_alt      DateTime @default(now()) @db.Timestamptz(6)
@@ -171,7 +170,7 @@ model CadUnidade {
 
 model OrdOrdemServico {
   cn_ordem BigInt   @id @default(autoincrement()) @db.BigInt
-  nu_numero        Int      @unique @default(autoincrement())
+  nm_numero        Int      @unique @default(autoincrement())
   cn_pessoa        BigInt   @db.BigInt
   cn_classificacao_os BigInt   @db.BigInt @map("cn_status_os")
   ca_status       String   @default("ABERTO")
@@ -186,7 +185,7 @@ model OrdOrdemServico {
   an_placa         String
   an_marca         String
   an_modelo        String
-  nu_ano           Int?
+  nm_ano           Int?
   an_cor           String   @default("")
   qt_quilometragem Int?
   an_solicitacao   String   @default("")
@@ -228,7 +227,7 @@ model CadMarcaVeiculo {
 }
 
 model CadModeloVeiculo {
-  cn_modelo_veiculo Int    @id @default(autoincrement())
+  cn_mod_veiculo Int    @id @default(autoincrement())
   cn_marca_veiculo  Int
   an_descr          String
   ca_chave          String
@@ -242,14 +241,14 @@ model CadModeloVeiculo {
 model CadVeiculo {
   cn_veiculo        BigInt   @id @default(autoincrement()) @db.BigInt
   an_placa          String   @unique
-  cn_modelo_veiculo Int
-  nu_ano            Int?
+  cn_mod_veiculo Int
+  nm_ano            Int?
   an_cor            String   @default("")
   dt_inc            DateTime @default(now()) @db.Timestamptz(6)
   dt_alt            DateTime @default(now()) @db.Timestamptz(6)
-  modelo            CadModeloVeiculo @relation(fields: [cn_modelo_veiculo], references: [cn_modelo_veiculo], onDelete: Restrict, onUpdate: Cascade)
+  modelo            CadModeloVeiculo @relation(fields: [cn_mod_veiculo], references: [cn_mod_veiculo], onDelete: Restrict, onUpdate: Cascade)
 
-  @@index([cn_modelo_veiculo], map: "idx_cad_veiculos_modelo")
+  @@index([cn_mod_veiculo], map: "idx_cad_veiculos_modelo")
   @@map("cad_veiculos")
 }
 
@@ -336,12 +335,11 @@ model OrdTempoItemOs {
 
 model FatVenda {
   cn_venda         BigInt   @id @default(autoincrement()) @db.BigInt
-  nu_numero        Int      @unique @default(autoincrement())
   cn_pessoa        BigInt   @db.BigInt
   cn_ordem BigInt?  @unique @db.BigInt
   ca_chave_requisicao String @unique
   ca_hash_requisicao String
-  nu_ordem         Int?
+  nm_ordem         Int?
   ca_status        String   @default("ABERTA")
   an_cliente       String
   ca_documento     String

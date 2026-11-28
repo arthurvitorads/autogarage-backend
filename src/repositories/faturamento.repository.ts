@@ -11,14 +11,15 @@ export class FaturamentoRepository {
   constructor(private readonly db: PrismaClient) {}
 
   async view(page: number, limit: number, search: string, status?: TStatusVenda) {
+    const digitos = search.replace(/^0+/, '')
+    const codigo = /^\d{1,19}$/.test(digitos) ? BigInt(digitos) : null
     const where: Prisma.FatVendaWhereInput = {
       ...(status ? { ca_status: status } : {}),
       ...(search ? {
         OR: [
           { an_cliente: { contains: search, mode: 'insensitive' } },
-          ...(/^\d+$/.test(search) && Number(search) <= 2147483647
-            ? [{ nu_numero: Number(search) }, { nu_ordem: Number(search) }]
-            : []),
+          ...(codigo !== null && codigo <= 9223372036854775807n ? [{ cn_venda: codigo }] : []),
+          ...(codigo !== null && codigo <= 2147483647n ? [{ nm_ordem: Number(codigo) }] : []),
         ],
       } : {}),
     }
@@ -28,7 +29,7 @@ export class FaturamentoRepository {
         include: incluirItens,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { nu_numero: 'desc' },
+        orderBy: { cn_venda: 'desc' },
       }),
       this.db.fatVenda.count({ where }),
     ])
@@ -63,7 +64,7 @@ export class FaturamentoRepository {
         data: {
           ...dados.data,
           cn_ordem: values.cn_ordem,
-          nu_ordem: ordem?.nu_numero ?? null,
+          nm_ordem: ordem?.nm_numero ?? null,
           ca_id_firebase: uid,
           ca_chave_requisicao: chave,
           ca_hash_requisicao: hash,

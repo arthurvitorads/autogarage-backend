@@ -3,8 +3,7 @@ create table if not exists cad_unidade (
   an_descr text not null,
   ca_sigla text not null,
   dt_inc   timestamptz not null default now(),
-  dt_alt   timestamptz not null default now(),
-  constraint ck_cad_unidade_1 check (ca_sigla ~ '^[A-Z0-9]{1,10}$')
+  dt_alt   timestamptz not null default now()
 );
 
 create unique index if not exists idx_cad_unidade_1

@@ -13,11 +13,11 @@ export type TModuleAccess = Partial<Record<TModule, TAccessLevel>>
 export type TAccessRule = readonly [module: TModule, maximumLevel: 1 | 2]
 
 export function moduleAccess(
-  rows: readonly { ca_modulo: string; nu_nivel: number }[],
+  rows: readonly { ca_modulo: string; nm_nivel: number }[],
 ): TModuleAccess {
   const access: TModuleAccess = {}
   for (const module of modules) {
-    const level = rows.find((row) => row.ca_modulo === module)?.nu_nivel
+    const level = rows.find((row) => row.ca_modulo === module)?.nm_nivel
     access[module] = level === 1 || level === 2 ? level : 3
   }
   return access

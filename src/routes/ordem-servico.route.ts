@@ -74,7 +74,7 @@ export class OrdemServicoRoutes {
     )
     router.manut(
       '/modelosVeiculos/manut',
-      'cn_modelo_veiculo',
+      'cn_mod_veiculo',
       this.controller.manutIncModeloVeiculo,
       this.controller.manutAltModeloVeiculo,
       [['CADASTROS', 1]],

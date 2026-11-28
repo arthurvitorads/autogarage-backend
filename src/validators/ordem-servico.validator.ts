@@ -94,7 +94,7 @@ export class OrdemServicoValidator {
       an_placa: this.validarPlaca(data.an_placa),
       an_marca: Data.text(data.an_marca, 'a marca'),
       an_modelo: Data.text(data.an_modelo, 'o modelo'),
-      nu_ano: Data.integer(data.nu_ano, 'o ano', 1900, new Date().getFullYear() + 1),
+      nm_ano: Data.integer(data.nm_ano, 'o ano', 1900, new Date().getFullYear() + 1),
       an_cor: Data.text(data.an_cor, 'a cor', false),
       qt_quilometragem: Data.integer(data.qt_quilometragem, 'a quilometragem', 0, 9999999),
       an_solicitacao: Data.text(data.an_solicitacao, 'a solicitação', false),

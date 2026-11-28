@@ -59,7 +59,7 @@ export class OrdemServicoRepository {
               },
             },
             ...(/^\d+$/.test(search) && Number(search) <= 2147483647
-              ? [{ nu_numero: Number(search) }]
+              ? [{ nm_numero: Number(search) }]
               : []),
           ],
         }
@@ -89,7 +89,7 @@ export class OrdemServicoRepository {
         },
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { nu_numero: 'desc' },
+        orderBy: { nm_numero: 'desc' },
       }),
       this.db.ordOrdemServico.count({ where }),
     ])
@@ -108,7 +108,7 @@ export class OrdemServicoRepository {
     const veiculo = await this.db.cadVeiculo.findUnique({
       where: { an_placa: placa },
       select: {
-        nu_ano: true,
+        nm_ano: true,
         an_cor: true,
         modelo: { select: { an_descr: true, marca: { select: { an_descr: true } } } },
       },
@@ -117,7 +117,7 @@ export class OrdemServicoRepository {
     return {
       an_marca: veiculo.modelo.marca.an_descr,
       an_modelo: veiculo.modelo.an_descr,
-      nu_ano: veiculo.nu_ano,
+      nm_ano: veiculo.nm_ano,
       an_cor: veiculo.an_cor,
     }
   }
@@ -129,7 +129,7 @@ export class OrdemServicoRepository {
         cn_marca_veiculo: true,
         an_descr: true,
         modelos: {
-          select: { cn_modelo_veiculo: true, an_descr: true },
+          select: { cn_mod_veiculo: true, an_descr: true },
           orderBy: { an_descr: 'asc' },
         },
       },
@@ -170,7 +170,7 @@ export class OrdemServicoRepository {
         if (!marca) throw new ApiError(400, 'Selecione uma marca cadastrada.')
         if (id === null) return transaction.cadModeloVeiculo.create({ data })
 
-        const where = { cn_modelo_veiculo: id }
+        const where = { cn_mod_veiculo: id }
         const anterior = await transaction.cadModeloVeiculo.findUniqueOrThrow({
           where,
           include: { marca: true },
@@ -206,8 +206,8 @@ export class OrdemServicoRepository {
     })
     if (!modelo) throw new ApiError(400, 'Selecione um modelo cadastrado para a marca.')
     const atributos = {
-      cn_modelo_veiculo: modelo.cn_modelo_veiculo,
-      nu_ano: dados.nu_ano,
+      cn_mod_veiculo: modelo.cn_mod_veiculo,
+      nm_ano: dados.nm_ano,
       an_cor: dados.an_cor,
     }
     await transaction.cadVeiculo.upsert({
