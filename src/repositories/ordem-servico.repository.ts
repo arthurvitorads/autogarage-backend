@@ -284,7 +284,10 @@ export class OrdemServicoRepository {
         })
         if (!ordem) throw new ApiError(404, 'Ordem de serviço não encontrada.')
         if (dados.acao === 'REABRIR') {
-          if (ordem.ca_status !== 'FINALIZADO' || (ordem.venda && ordem.venda.ca_status !== 'CANCELADA'))
+          if (
+            ordem.ca_status !== 'FINALIZADO' ||
+            (ordem.venda && ordem.venda.ca_status !== 'CANCELADA')
+          )
             throw new ApiError(409, 'Só é possível reabrir uma O.S. finalizada sem venda ativa.')
         } else if (ordem.ca_status === 'FINALIZADO' || ordem.ca_status === 'CANCELADO') {
           throw new ApiError(409, 'Esta ordem está encerrada e permite apenas consulta.')
@@ -299,14 +302,14 @@ export class OrdemServicoRepository {
           dados.acao === 'REABRIR'
             ? { ca_status: 'ABERTO' }
             : dados.acao === 'INICIAR'
-            ? { ca_status: 'EM_ANDAMENTO', dt_inicio: agora }
-            : dados.acao === 'FINALIZAR'
-              ? { ca_status: 'FINALIZADO', dt_finalizacao: agora }
-              : {
-                  ca_status: 'CANCELADO',
-                  dt_cancelamento: agora,
-                  an_motivo_cancelamento: dados.an_motivo_cancelamento,
-                }
+              ? { ca_status: 'EM_ANDAMENTO', dt_inicio: agora }
+              : dados.acao === 'FINALIZAR'
+                ? { ca_status: 'FINALIZADO', dt_finalizacao: agora }
+                : {
+                    ca_status: 'CANCELADO',
+                    dt_cancelamento: agora,
+                    an_motivo_cancelamento: dados.an_motivo_cancelamento,
+                  }
         return transaction.ordOrdemServico.update({
           where: { cn_ordem: id },
           data: dados.acao === 'REABRIR' ? data : { ...data, dt_alt: agora },
@@ -439,7 +442,9 @@ export class OrdemServicoRepository {
                 orderBy: { cn_item: 'asc' },
               })
             : null
-        const quantidade = new Prisma.Decimal(dados.qt_quantidade).plus(acumulado?.qt_quantidade ?? 0)
+        const quantidade = new Prisma.Decimal(dados.qt_quantidade).plus(
+          acumulado?.qt_quantidade ?? 0,
+        )
         if (quantidade.greaterThan('999999999.999'))
           throw new ApiError(400, 'Quantidade do item excede o limite permitido.')
         const valorUnitario = acumulado?.vl_unitario ?? dados.vl_unitario
@@ -479,9 +484,7 @@ export class OrdemServicoRepository {
           if (!servico?.bo_sts_reg) throw new ApiError(400, 'Serviço inativo ou inexistente.')
           descricao = servico.an_nome
         }
-        const total = quantidade
-          .mul(valorUnitario)
-          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+        const total = quantidade.mul(valorUnitario).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
         if (total.mul(100).greaterThan(Number.MAX_SAFE_INTEGER))
           throw new ApiError(400, 'Total do item excede o limite permitido.')
         const data = {
@@ -543,7 +546,6 @@ export class OrdemServicoRepository {
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     )
   }
-
 }
 
 export type IOrdemServicoRepository = Pick<

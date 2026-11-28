@@ -21,7 +21,10 @@ export class FaturamentoValidator {
         const tipo = item.ca_tipo
         if (tipo !== 'PROD' && tipo !== 'SERV') throw new ApiError(400, 'Tipo de item inválido.')
         return {
-          ...OrdemServicoValidator.manutItem({ ...item, ca_tipo: tipo === 'PROD' ? 'PRODUTO' : 'SERVICO' }),
+          ...OrdemServicoValidator.manutItem({
+            ...item,
+            ca_tipo: tipo === 'PROD' ? 'PRODUTO' : 'SERVICO',
+          }),
           ca_tipo: tipo,
         }
       }),

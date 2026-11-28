@@ -109,5 +109,4 @@ export class OrdemServicoService {
   manutRemoverItem(codigoOrdem: bigint, codigoItem: bigint) {
     return this.ordemServico.manutRemoverItem(codigoOrdem, codigoItem)
   }
-
 }

@@ -51,7 +51,12 @@ export class OrdemServicoValidator {
 
   static validarMovimento(body: unknown): IMovimentoOrdemServico {
     const data = Data.object(body)
-    if (data.acao !== 'INICIAR' && data.acao !== 'FINALIZAR' && data.acao !== 'CANCELAR' && data.acao !== 'REABRIR')
+    if (
+      data.acao !== 'INICIAR' &&
+      data.acao !== 'FINALIZAR' &&
+      data.acao !== 'CANCELAR' &&
+      data.acao !== 'REABRIR'
+    )
       throw new ApiError(400, 'Ação inválida.')
     return {
       acao: data.acao,

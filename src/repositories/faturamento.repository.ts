@@ -3,7 +3,9 @@ import type { IManutVenda, TStatusVenda } from '../interfaces/faturamento.js'
 import { ApiError } from '../interfaces/error.js'
 import { createHash } from 'node:crypto'
 
-const incluirItens = { itens: { orderBy: { cn_item_venda: 'asc' } } } satisfies Prisma.FatVendaInclude
+const incluirItens = {
+  itens: { orderBy: { cn_item_venda: 'asc' } },
+} satisfies Prisma.FatVendaInclude
 type TVenda = Prisma.FatVendaGetPayload<{ include: typeof incluirItens }>
 type TProdutoQuantidade = { cn_produto?: number | null; qt_quantidade: Prisma.Decimal.Value }
 
@@ -15,13 +17,15 @@ export class FaturamentoRepository {
     const codigo = /^\d{1,19}$/.test(digitos) ? BigInt(digitos) : null
     const where: Prisma.FatVendaWhereInput = {
       ...(status ? { ca_status: status } : {}),
-      ...(search ? {
-        OR: [
-          { an_cliente: { contains: search, mode: 'insensitive' } },
-          ...(codigo !== null && codigo <= 9223372036854775807n ? [{ cn_venda: codigo }] : []),
-          ...(codigo !== null && codigo <= 2147483647n ? [{ nm_ordem: Number(codigo) }] : []),
-        ],
-      } : {}),
+      ...(search
+        ? {
+            OR: [
+              { an_cliente: { contains: search, mode: 'insensitive' } },
+              ...(codigo !== null && codigo <= 9223372036854775807n ? [{ cn_venda: codigo }] : []),
+              ...(codigo !== null && codigo <= 2147483647n ? [{ nm_ordem: Number(codigo) }] : []),
+            ],
+          }
+        : {}),
     }
     const [vendas, total] = await this.db.$transaction([
       this.db.fatVenda.findMany({
@@ -42,7 +46,11 @@ export class FaturamentoRepository {
 
   manutInc(values: IManutVenda, uid: string, chave: string) {
     const hash = createHash('sha256')
-      .update(JSON.stringify(values, (_key, value) => typeof value === 'bigint' ? value.toString() : value))
+      .update(
+        JSON.stringify(values, (_key, value) =>
+          typeof value === 'bigint' ? value.toString() : value,
+        ),
+      )
       .digest('hex')
     return this.transacao(async (tx) => {
       const repetida = await tx.fatVenda.findUnique({
@@ -125,13 +133,16 @@ export class FaturamentoRepository {
   }
 
   private transacao<T>(operacao: (tx: Prisma.TransactionClient) => Promise<T>) {
-    return this.db.$transaction(operacao, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+    return this.db.$transaction(operacao, {
+      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    })
   }
 
   private async buscarVenda(tx: Prisma.TransactionClient, id: bigint, status: TStatusVenda) {
     const venda = await tx.fatVenda.findUnique({ where: { cn_venda: id }, include: incluirItens })
     if (!venda) throw new ApiError(404, 'Venda não encontrada.')
-    if (venda.ca_status !== status) throw new ApiError(409, 'Operação indisponível para o status da venda.')
+    if (venda.ca_status !== status)
+      throw new ApiError(409, 'Operação indisponível para o status da venda.')
     return venda
   }
 
@@ -159,21 +170,29 @@ export class FaturamentoRepository {
     if (values.cn_ordem === null && (!pessoa.bo_sts_reg || !pessoa.bo_categ_cliente))
       throw new ApiError(400, 'Selecione um cliente ativo.')
 
-    const idsProdutos = values.itens.flatMap((item) => item.cn_produto === null ? [] : [item.cn_produto])
-    const idsServicos = values.itens.flatMap((item) => item.cn_servico === null ? [] : [item.cn_servico])
+    const idsProdutos = values.itens.flatMap((item) =>
+      item.cn_produto === null ? [] : [item.cn_produto],
+    )
+    const idsServicos = values.itens.flatMap((item) =>
+      item.cn_servico === null ? [] : [item.cn_servico],
+    )
     const [produtos, servicos] = await Promise.all([
       tx.cadProduto.findMany({ where: { cn_produto: { in: idsProdutos } } }),
       tx.cadServico.findMany({ where: { cn_servico: { in: idsServicos } } }),
     ])
     const itens = values.itens.map((item) => {
-      const anterior = anteriores.find((linha) =>
-        linha.ca_tipo === item.ca_tipo && linha.cn_produto === item.cn_produto && linha.cn_servico === item.cn_servico,
+      const anterior = anteriores.find(
+        (linha) =>
+          linha.ca_tipo === item.ca_tipo &&
+          linha.cn_produto === item.cn_produto &&
+          linha.cn_servico === item.cn_servico,
       )
-      const origem = itensOrdem.find((linha) =>
-        linha.cn_produto === item.cn_produto && linha.cn_servico === item.cn_servico,
+      const origem = itensOrdem.find(
+        (linha) => linha.cn_produto === item.cn_produto && linha.cn_servico === item.cn_servico,
       )
       const produto = produtos.find((registro) => registro.cn_produto === item.cn_produto)
-      const catalogo = produto ?? servicos.find((registro) => registro.cn_servico === item.cn_servico)
+      const catalogo =
+        produto ?? servicos.find((registro) => registro.cn_servico === item.cn_servico)
       if (!catalogo?.bo_sts_reg && !anterior && !origem)
         throw new ApiError(400, 'Selecione um produto ou serviço ativo.')
       return {
@@ -182,21 +201,29 @@ export class FaturamentoRepository {
         ca_unidade: anterior?.ca_unidade ?? origem?.ca_unidade ?? produto?.ca_unidade ?? '',
         vl_custo: anterior?.vl_custo ?? origem?.produto?.vl_custo ?? produto?.vl_custo ?? 0,
         qt_tempo_segundos: anterior?.qt_tempo_segundos ?? origem?.qt_tempo_segundos ?? 0,
-        vl_total: new Prisma.Decimal(item.qt_quantidade).mul(item.vl_unitario)
+        vl_total: new Prisma.Decimal(item.qt_quantidade)
+          .mul(item.vl_unitario)
           .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
       }
     })
 
     const { vl_desconto_prod, vl_acrescimo_prod, vl_desconto_serv, vl_acrescimo_serv } = values
     const totalGrupo = (tipo: 'PROD' | 'SERV', desconto: number, acrescimo: number) => {
-      const total = itens.reduce((soma, item) => item.ca_tipo === tipo
-        ? soma.add(item.vl_total as Prisma.Decimal.Value) : soma, new Prisma.Decimal(0))
-        .add(acrescimo).sub(desconto)
-      if (total.isNegative()) throw new ApiError(400, 'O desconto excede o valor do grupo de itens.')
+      const total = itens
+        .reduce(
+          (soma, item) =>
+            item.ca_tipo === tipo ? soma.add(item.vl_total as Prisma.Decimal.Value) : soma,
+          new Prisma.Decimal(0),
+        )
+        .add(acrescimo)
+        .sub(desconto)
+      if (total.isNegative())
+        throw new ApiError(400, 'O desconto excede o valor do grupo de itens.')
       return total
     }
-    const vl_total = totalGrupo('PROD', vl_desconto_prod, vl_acrescimo_prod)
-      .add(totalGrupo('SERV', vl_desconto_serv, vl_acrescimo_serv))
+    const vl_total = totalGrupo('PROD', vl_desconto_prod, vl_acrescimo_prod).add(
+      totalGrupo('SERV', vl_desconto_serv, vl_acrescimo_serv),
+    )
     if (vl_total.mul(100).greaterThan(Number.MAX_SAFE_INTEGER))
       throw new ApiError(400, 'Total da venda excede o limite permitido.')
     const endereco = pessoa.endereco
@@ -208,12 +235,25 @@ export class FaturamentoRepository {
         ca_documento: pessoa.ca_cpf ?? pessoa.ca_cnpj ?? '',
         an_email: pessoa.an_email ?? '',
         an_telefone: pessoa.an_telefone ?? '',
-        an_endereco: endereco ? [
-          endereco.an_logradouro, endereco.an_numero, endereco.an_complemento,
-          endereco.an_bairro, endereco.an_cidade, endereco.estado?.ca_uf, endereco.ca_cep,
-        ].filter(Boolean).join(', ') : '',
+        an_endereco: endereco
+          ? [
+              endereco.an_logradouro,
+              endereco.an_numero,
+              endereco.an_complemento,
+              endereco.an_bairro,
+              endereco.an_cidade,
+              endereco.estado?.ca_uf,
+              endereco.ca_cep,
+            ]
+              .filter(Boolean)
+              .join(', ')
+          : '',
         an_obs: values.an_obs,
-        vl_desconto_prod, vl_acrescimo_prod, vl_desconto_serv, vl_acrescimo_serv, vl_total,
+        vl_desconto_prod,
+        vl_acrescimo_prod,
+        vl_desconto_serv,
+        vl_acrescimo_serv,
+        vl_total,
       },
     }
   }
@@ -226,11 +266,17 @@ export class FaturamentoRepository {
   ) {
     // A O.S. já movimentou o estoque. O faturamento aplica somente a diferença.
     const saldos = new Map<number, Prisma.Decimal>()
-    for (const [itens, sinal] of [[venda, 1], [ordem, -1]] as const) {
+    for (const [itens, sinal] of [
+      [venda, 1],
+      [ordem, -1],
+    ] as const) {
       for (const item of itens) {
         if (item.cn_produto == null) continue
         const variacao = new Prisma.Decimal(item.qt_quantidade).mul(estorno ? -sinal : sinal)
-        saldos.set(item.cn_produto, (saldos.get(item.cn_produto) ?? new Prisma.Decimal(0)).add(variacao))
+        saldos.set(
+          item.cn_produto,
+          (saldos.get(item.cn_produto) ?? new Prisma.Decimal(0)).add(variacao),
+        )
       }
     }
     for (const [cn_produto, quantidade] of [...saldos].sort(([a], [b]) => a - b)) {
@@ -247,6 +293,7 @@ export class FaturamentoRepository {
   }
 }
 
-export type IFaturamentoRepository = Pick<FaturamentoRepository,
+export type IFaturamentoRepository = Pick<
+  FaturamentoRepository,
   'view' | 'detalhar' | 'manutInc' | 'manutFaturar' | 'manutCancelar' | 'manutEstornar'
 >

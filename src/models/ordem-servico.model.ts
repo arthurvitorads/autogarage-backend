@@ -75,7 +75,8 @@ export class OrdemServicoModel {
       cn_classificacao_os: ordem.cn_classificacao_os.toString(),
       an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
       cn_venda: venda?.cn_venda.toString() ?? null,
-      bo_pode_reabrir: ordem.ca_status === 'FINALIZADO' && (!venda || venda.ca_status === 'CANCELADA'),
+      bo_pode_reabrir:
+        ordem.ca_status === 'FINALIZADO' && (!venda || venda.ca_status === 'CANCELADA'),
       itens: itens.map(OrdemServicoModel.item),
     }
   }
