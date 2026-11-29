@@ -7,7 +7,6 @@ export class PessoaRoutes {
 
   register(router: ApiRouter) {
     router.post('/pessoa/view', this.controller.view, [['CADASTROS', 2]], 200)
-    router.post('/pessoa/detalhar', this.controller.detalhar, [['CADASTROS', 2]], 200)
     router.post('/faturamento/cliente', this.controller.consultarCliente, [['FATURAMENTO', 1]], 200)
     router.post(
       '/ordensServico/cliente',

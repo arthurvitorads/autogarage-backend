@@ -14,10 +14,6 @@ import type {
 export class OrdemServicoService {
   constructor(private readonly ordemServico: IOrdemServicoRepository) {}
 
-  async paramClassificacao() {
-    return (await this.ordemServico.viewClassificacao()).map(OrdemServicoModel.paraParam)
-  }
-
   async viewClassificacao() {
     return (await this.ordemServico.viewClassificacao()).map(OrdemServicoModel.classification)
   }
@@ -95,28 +91,6 @@ export class OrdemServicoService {
 
   manutAltDescricaoEvidencia(id: bigint, cn_evidencia: bigint, an_descr: string) {
     return this.ordemServico.manutAltDescricaoEvidencia(id, cn_evidencia, an_descr)
-  }
-
-  async paramOrdensFaturaveis(page: number, limit: number) {
-    const { response } = await this.view(page, limit, '', { billable: true })
-    const { dados: orders, pagination } = response
-    return ApiResponse.page({
-      pagination,
-      dados: orders.map(({ cn_ordem, cn_pessoa, nm_numero, an_cliente, ca_status, itens }) => ({
-        cn_ordem,
-        cn_pessoa,
-        nm_numero,
-        an_cliente,
-        ca_status,
-        itens: itens.map(({ ca_tipo, an_descr, qt_quantidade, vl_unitario, vl_total }) => ({
-          ca_tipo,
-          an_descr,
-          qt_quantidade,
-          vl_unitario,
-          vl_total,
-        })),
-      })),
-    })
   }
 
   async manutMovimentar(id: bigint, dados: IMovimentoOrdemServico) {

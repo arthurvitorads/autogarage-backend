@@ -10,15 +10,6 @@ export class OrdemServicoRoutes {
 
   register(router: ApiRouter) {
     router.post(
-      '/classificacoesOrdens/param',
-      this.controller.paramClassificacao,
-      [
-        ['CADASTROS', 2],
-        ['ORDEM_SERVICO', 2],
-      ],
-      200,
-    )
-    router.post(
       '/classificacoesOrdens/view',
       this.controller.viewClassificacao,
       [
@@ -38,12 +29,6 @@ export class OrdemServicoRoutes {
     router.post('/relatorios/ordensServico/param', this.controller.paramRelatorio, [['RELATORIOS', 2]], 200)
     router.post('/ordensServico/view', this.controller.view, [['ORDEM_SERVICO', 2]], 200)
     router.post('/ordensServico/detalhar', this.controller.detalhar, [['ORDEM_SERVICO', 2]], 200)
-    router.post(
-      '/faturamento/ordens/param',
-      this.controller.paramOrdensFaturaveis,
-      [['FATURAMENTO', 1]],
-      200,
-    )
     router.manut(
       '/ordensServico/manut',
       'cn_ordem',

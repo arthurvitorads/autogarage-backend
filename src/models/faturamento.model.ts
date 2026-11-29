@@ -6,7 +6,6 @@ export class FaturamentoModel {
       ...item,
       cn_item_venda: item.cn_item_venda.toString(),
       cn_venda: item.cn_venda.toString(),
-      cn_item_os: item.cn_item_os?.toString() ?? null,
       qt_quantidade: Number(item.qt_quantidade),
       vl_unitario: Number(item.vl_unitario),
       vl_custo: Number(item.vl_custo),

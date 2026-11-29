@@ -1,4 +1,4 @@
-insert into end_estados (an_descr, ca_uf, ca_pais)
+insert into cad_estado (an_descr, ca_uf, ca_pais)
 values
   ('Acre', 'AC', 'BR'),
   ('Alagoas', 'AL', 'BR'),

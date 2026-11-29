@@ -40,13 +40,6 @@ export class OrdemServicoModel {
     }
   }
 
-  static paraParam(status: OrdClassificacaoOs) {
-    return {
-      cn_classificacao_os: status.cn_classificacao_os.toString(),
-      an_descr: status.an_descr,
-    }
-  }
-
   static item(item: OrdItemOs) {
     return {
       ...item,
@@ -66,7 +59,7 @@ export class OrdemServicoModel {
       venda?: { cn_venda: bigint; ca_status: string } | null
     },
   ) {
-    const { pessoa, itens, venda, responsaveis, cn_responsavel: _codigoLegado, ...data } = ordem
+    const { pessoa, itens, venda, responsaveis, ...data } = ordem
     return {
       ...data,
       cn_ordem: ordem.cn_ordem.toString(),

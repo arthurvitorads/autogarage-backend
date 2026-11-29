@@ -7,8 +7,6 @@ import { PaginationValidator } from '../validators/pagination.validator.js'
 export class OrdemServicoController {
   constructor(private readonly service: OrdemServicoService) {}
 
-  paramClassificacao = () => this.service.paramClassificacao()
-
   viewClassificacao = () => this.service.viewClassificacao()
 
   manutIncClassificacao = (request: FastifyRequest) =>
@@ -84,11 +82,6 @@ export class OrdemServicoController {
       DataValidator.id(dados.cn_evidencia),
       OrdemServicoValidator.descricaoEvidencia(dados.an_descr),
     )
-  }
-
-  paramOrdensFaturaveis = (request: FastifyRequest) => {
-    const { page, limit } = PaginationValidator.parse(request.body)
-    return this.service.paramOrdensFaturaveis(page, limit)
   }
 
   manutMovimentar = (request: FastifyRequest) =>

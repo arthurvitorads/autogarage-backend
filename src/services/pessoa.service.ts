@@ -9,12 +9,6 @@ import { DocumentoService } from './documento.service.js'
 const documentoDuplicado = 'O documento já está sendo utilizado em outro cadastro.'
 
 export class PessoaService {
-  async detalhar(id: bigint) {
-    const pessoa = await this.pessoaRepository.detalhar(id)
-    if (!pessoa) throw new ApiError(404, 'Pessoa não encontrada.')
-    return PessoaModel.paraResposta(pessoa)
-  }
-
   constructor(private readonly pessoaRepository: IPessoaRepository) {}
 
   async consultarCliente(id: bigint, codigoOrdem?: bigint) {

@@ -12,11 +12,12 @@ type TProdutoQuantidade = { cn_produto?: number | null; qt_quantidade: Prisma.De
 export class FaturamentoRepository {
   constructor(private readonly db: PrismaClient) {}
 
-  async view(page: number, limit: number, search: string, status?: TStatusVenda) {
+  async view(page: number, limit: number, search: string, filtros: IFiltroRelatorioVenda) {
     const digitos = search.replace(/^0+/, '')
     const codigo = /^\d{1,19}$/.test(digitos) ? BigInt(digitos) : null
     const where: Prisma.FatVendaWhereInput = {
-      ...(status ? { ca_status: status } : {}),
+      ...(filtros.status ? { ca_status: filtros.status } : {}),
+      ...(filtros.inicio || filtros.fim ? { dt_inc: this.intervalo(filtros) } : {}),
       ...(search
         ? {
             OR: [
@@ -38,6 +39,51 @@ export class FaturamentoRepository {
       this.db.fatVenda.count({ where }),
     ])
     return { vendas, total }
+  }
+
+  async viewResumo(filtros: IFiltroRelatorioVenda) {
+    const [contagens, meses] = await this.db.$transaction([
+      this.db.fatVenda.groupBy({
+        by: ['ca_status'],
+        where: { dt_inc: this.intervalo(filtros) },
+        _count: { _all: true },
+      }),
+      this.db.$queryRaw<{ mes: string; total: Prisma.Decimal; produtos: Prisma.Decimal; servicos: Prisma.Decimal }[]>`
+        with periodo as (
+          select date_trunc('month', now() at time zone 'America/Sao_Paulo') as atual
+        ), meses as (
+          select generate_series(atual - interval '11 months', atual, interval '1 month') as mes
+          from periodo
+        ), vendas as (
+          select v.*, date_trunc('month', v.dt_faturamento at time zone 'America/Sao_Paulo') as mes
+          from fat_venda v cross join periodo p
+          where v.ca_status = 'FATURADA'
+            and v.dt_faturamento >= ((p.atual - interval '11 months') at time zone 'America/Sao_Paulo')
+            and v.dt_faturamento < ((p.atual + interval '1 month') at time zone 'America/Sao_Paulo')
+        ), totais as (
+          select v.mes, sum(v.vl_total) as total,
+            sum(coalesce(i.produtos, 0) + v.vl_acrescimo_prod - v.vl_desconto_prod) as produtos,
+            sum(coalesce(i.servicos, 0) + v.vl_acrescimo_serv - v.vl_desconto_serv) as servicos
+          from vendas v
+          cross join lateral (
+            select sum(vl_total) filter (where ca_tipo = 'PROD') as produtos,
+                   sum(vl_total) filter (where ca_tipo = 'SERV') as servicos
+            from fat_item_venda where cn_venda = v.cn_venda
+          ) i
+          group by v.mes
+        )
+        select to_char(m.mes, 'YYYY-MM') as mes, coalesce(t.total, 0) as total,
+          coalesce(t.produtos, 0) as produtos, coalesce(t.servicos, 0) as servicos
+        from meses m left join totais t on t.mes = m.mes
+        order by m.mes
+      `,
+    ])
+    return {
+      contagens: Object.fromEntries(contagens.map(({ ca_status, _count }) => [ca_status, _count._all])),
+      meses: meses.map(({ mes, total, produtos, servicos }) => ({
+        mes, total: Number(total), produtos: Number(produtos), servicos: Number(servicos),
+      })),
+    }
   }
 
   async viewRelatorio(page: number, limit: number, filtros: IFiltroRelatorioVenda) {
@@ -252,7 +298,6 @@ export class FaturamentoRepository {
         an_descr: anterior?.an_descr ?? origem?.an_descr ?? catalogo?.an_nome ?? '',
         ca_unidade: anterior?.ca_unidade ?? origem?.ca_unidade ?? produto?.ca_unidade ?? '',
         vl_custo: anterior?.vl_custo ?? origem?.produto?.vl_custo ?? produto?.vl_custo ?? 0,
-        qt_tempo_segundos: anterior?.qt_tempo_segundos ?? origem?.qt_tempo_segundos ?? 0,
         vl_total: new Prisma.Decimal(item.qt_quantidade)
           .mul(item.vl_unitario)
           .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
@@ -347,5 +392,5 @@ export class FaturamentoRepository {
 
 export type IFaturamentoRepository = Pick<
   FaturamentoRepository,
-  'view' | 'viewRelatorio' | 'paramRelatorio' | 'viewRanking' | 'detalhar' | 'manutInc' | 'manutFaturar' | 'manutCancelar' | 'manutEstornar'
+  'view' | 'viewResumo' | 'viewRelatorio' | 'paramRelatorio' | 'viewRanking' | 'detalhar' | 'manutInc' | 'manutFaturar' | 'manutCancelar' | 'manutEstornar'
 >

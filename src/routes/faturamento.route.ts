@@ -10,6 +10,7 @@ export class FaturamentoRoutes {
     router.post('/relatorios/vendas/param', this.controller.paramRelatorio, relatorios, 200)
     router.post('/relatorios/itensVendidos/view', this.controller.viewRanking, relatorios, 200)
     router.post('/faturamento/vendas/view', this.controller.view, [['FATURAMENTO', 2]], 200)
+    router.post('/faturamento/vendas/resumo/view', this.controller.viewResumo, [['FATURAMENTO', 2]], 200)
     router.post('/faturamento/vendas/detalhar', this.controller.detalhar, [['FATURAMENTO', 2]], 200)
     const acesso = [['FATURAMENTO', 1]] as const
     router.post('/faturamento/vendas/manut', this.controller.manutInc, acesso)

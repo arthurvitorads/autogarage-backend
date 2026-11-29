@@ -1,18 +1,22 @@
 import { ApiResponse } from '../http/api-response.js'
 import type { IFaturamentoRepository } from '../repositories/faturamento.repository.js'
-import type { IFiltroRankingVenda, IFiltroRelatorioVenda, IManutVenda, TStatusVenda } from '../interfaces/faturamento.js'
+import type { IFiltroRankingVenda, IFiltroRelatorioVenda, IManutVenda } from '../interfaces/faturamento.js'
 import { FaturamentoModel } from '../models/faturamento.model.js'
 import { ApiError } from '../interfaces/error.js'
 
 export class FaturamentoService {
   constructor(private readonly faturamento: IFaturamentoRepository) {}
 
-  async view(page: number, limit: number, search: string, status?: TStatusVenda) {
-    const { vendas, total } = await this.faturamento.view(page, limit, search, status)
+  async view(page: number, limit: number, search: string, filtros: IFiltroRelatorioVenda) {
+    const { vendas, total } = await this.faturamento.view(page, limit, search, filtros)
     return ApiResponse.page({
       dados: vendas.map(FaturamentoModel.paraResposta),
       pagination: ApiResponse.pagination(page, limit, total),
     })
+  }
+
+  viewResumo(filtros: IFiltroRelatorioVenda) {
+    return this.faturamento.viewResumo(filtros)
   }
 
   async viewRelatorio(page: number, limit: number, filtros: IFiltroRelatorioVenda) {

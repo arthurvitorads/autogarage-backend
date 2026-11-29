@@ -11,7 +11,6 @@ create table if not exists ord_ordem_servico (
   dt_finalizacao timestamptz,
   dt_cancelamento timestamptz,
   an_responsavel    text not null default '',
-  cn_responsavel    bigint,
   an_placa          text not null,
   an_marca          text not null,
   an_modelo         text not null,
@@ -23,8 +22,7 @@ create table if not exists ord_ordem_servico (
   dt_inc            timestamptz not null default now(),
   dt_alt            timestamptz not null default now(),
   constraint fk_ord_ordem_servico_1 foreign key (cn_pessoa) references cad_pessoa (cn_pessoa) on delete restrict on update cascade,
-  constraint fk_ord_ordem_servico_2 foreign key (cn_status_os) references ord_status_os (cn_status_os) on delete restrict on update cascade,
-  constraint ord_ordem_servico_cn_responsavel_fkey foreign key (cn_responsavel) references cad_pessoa (cn_pessoa) on delete restrict on update cascade
+  constraint fk_ord_ordem_servico_2 foreign key (cn_status_os) references ord_status_os (cn_status_os) on delete restrict on update cascade
 );
 
 create index if not exists idx_ord_ordem_servico_1
@@ -32,9 +30,6 @@ create index if not exists idx_ord_ordem_servico_1
 
 create index if not exists idx_ord_ordem_servico_2
   on ord_ordem_servico (cn_status_os);
-
-create index if not exists idx_ord_ordem_servico_responsavel
-  on ord_ordem_servico (cn_responsavel);
 
 create index if not exists idx_ord_ordem_servico_placa
   on ord_ordem_servico (an_placa, dt_entrada);
@@ -51,7 +46,6 @@ comment on column ord_ordem_servico.dt_cancelamento is 'Data e hora de cancelame
 comment on column ord_ordem_servico.dt_entrada is 'Data e hora de entrada do veículo.';
 comment on column ord_ordem_servico.dt_previsao is 'Previsão de entrega do veículo.';
 comment on column ord_ordem_servico.an_responsavel is 'Nome do responsável registrado na ordem.';
-comment on column ord_ordem_servico.cn_responsavel is 'Identificador da pessoa responsável pela ordem.';
 comment on column ord_ordem_servico.an_placa is 'Placa do veículo sem separadores.';
 comment on column ord_ordem_servico.an_marca is 'Marca do veículo.';
 comment on column ord_ordem_servico.an_modelo is 'Modelo do veículo.';

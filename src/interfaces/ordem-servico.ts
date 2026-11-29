@@ -9,7 +9,6 @@ export interface IFiltroOrdemServico {
   modelo?: string[]
   inicio?: Date
   fim?: Date
-  billable?: boolean
 }
 
 export interface IMovimentoOrdemServico {

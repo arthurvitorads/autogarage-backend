@@ -10,8 +10,11 @@ export class FaturamentoController {
 
   view = (request: FastifyRequest) => {
     const { page, limit, search } = PaginationValidator.parse(request.body)
-    return this.service.view(page, limit, search, FaturamentoValidator.status(request.body))
+    return this.service.view(page, limit, search, FaturamentoValidator.relatorio(request.body))
   }
+
+  viewResumo = (request: FastifyRequest) =>
+    this.service.viewResumo(FaturamentoValidator.relatorio(request.body))
 
   viewRelatorio = (request: FastifyRequest) => {
     const { page, limit } = PaginationValidator.parse(request.body)

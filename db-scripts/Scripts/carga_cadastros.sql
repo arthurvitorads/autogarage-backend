@@ -68,7 +68,7 @@ from (values
   ('96730514000171', '87501390', 'Rua dos Flamboyants', '1157', null, 'Jardim Panorama', 'Umuarama', 'PR')
 ) as dados (documento, ca_cep, an_logradouro, an_numero, an_complemento, an_bairro, an_cidade, ca_uf)
 join cad_pessoa pessoa on coalesce(pessoa.ca_cpf, pessoa.ca_cnpj) = dados.documento
-join end_estados estado on estado.ca_pais = 'BR' and estado.ca_uf = dados.ca_uf
+join cad_estado estado on estado.ca_pais = 'BR' and estado.ca_uf = dados.ca_uf
 on conflict (cn_pessoa) do nothing;
 
 insert into cad_categoria_produto (an_descr)

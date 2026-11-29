@@ -11,9 +11,6 @@ create table if not exists ord_item_os (
   vl_total          numeric(20,2) not null,
   dt_inc            timestamptz not null default now(),
   dt_alt            timestamptz not null default now(),
-  ca_status_servico text not null default 'PENDENTE',
-  qt_tempo_segundos integer not null default 0,
-  dt_inicio_tempo   timestamptz,
   constraint fk_ord_item_os_1 foreign key (cn_ordem) references ord_ordem_servico (cn_ordem) on delete restrict on update cascade,
   constraint fk_ord_item_os_2 foreign key (cn_produto) references cad_produto (cn_produto) on delete restrict on update cascade,
   constraint fk_ord_item_os_3 foreign key (cn_servico) references cad_servico (cn_servico) on delete restrict on update cascade
@@ -28,9 +25,6 @@ create index if not exists idx_ord_item_os_2
 create index if not exists idx_ord_item_os_3
   on ord_item_os (cn_servico);
 
-create index if not exists idx_ord_item_os_4
-  on ord_item_os (ca_status_servico, qt_tempo_segundos);
-
 comment on column ord_item_os.cn_item is 'Identificador do item da ordem de serviço.';
 comment on column ord_item_os.cn_ordem is 'Identificador da ordem de serviço.';
 comment on column ord_item_os.ca_tipo is 'Tipo do item da ordem, PRODUTO ou SERVICO.';
@@ -43,6 +37,3 @@ comment on column ord_item_os.vl_unitario is 'Preço unitário aplicado ao item.
 comment on column ord_item_os.vl_total is 'Valor total.';
 comment on column ord_item_os.dt_inc is 'Data e hora de inclusão.';
 comment on column ord_item_os.dt_alt is 'Data e hora da última alteração.';
-comment on column ord_item_os.ca_status_servico is 'Situação da execução do serviço.';
-comment on column ord_item_os.qt_tempo_segundos is 'Tempo acumulado de execução em segundos.';
-comment on column ord_item_os.dt_inicio_tempo is 'Início do intervalo de execução aberto.';

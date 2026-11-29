@@ -86,11 +86,6 @@ export class OrdemServicoRepository {
       : {}
     if (filters.cliente !== undefined) where.cn_pessoa = filters.cliente
     if (filters.status?.length) where.ca_status = { in: filters.status }
-    if (filters.billable) {
-      where.ca_status = 'FINALIZADO'
-      where.itens = { some: {} }
-      where.venda = { is: null }
-    }
     if (filters.classificacao?.length) where.cn_classificacao_os = { in: filters.classificacao }
     if (filters.marca?.length) where.an_marca = { in: filters.marca, mode: 'insensitive' }
     if (filters.modelo?.length) where.an_modelo = { in: filters.modelo, mode: 'insensitive' }
@@ -411,7 +406,6 @@ export class OrdemServicoRepository {
         const dadosOrdem = {
           ...data,
           ...veiculo,
-          ...(cn_responsaveis === undefined ? {} : { cn_responsavel: null }),
           an_responsavel: nomeResponsavel,
         }
         const order =

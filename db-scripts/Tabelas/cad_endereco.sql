@@ -32,7 +32,7 @@ alter table cad_endereco
 alter table cad_endereco
   add constraint fk_cad_endereco_2
   foreign key (cn_estado)
-  references end_estados (cn_estado)
+  references cad_estado (cn_estado)
   on delete restrict
   on update cascade;
 
