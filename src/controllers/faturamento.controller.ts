@@ -13,6 +13,15 @@ export class FaturamentoController {
     return this.service.view(page, limit, search, FaturamentoValidator.status(request.body))
   }
 
+  viewRelatorio = (request: FastifyRequest) => {
+    const { page, limit } = PaginationValidator.parse(request.body)
+    return this.service.viewRelatorio(page, limit, FaturamentoValidator.relatorio(request.body))
+  }
+
+  paramRelatorio = () => this.service.paramRelatorio()
+
+  viewRanking = (request: FastifyRequest) => this.service.viewRanking(FaturamentoValidator.ranking(request.body))
+
   detalhar = (request: FastifyRequest) =>
     this.service.detalhar(DataValidator.id(DataValidator.object(request.body).cn_venda))
 

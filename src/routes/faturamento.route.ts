@@ -5,6 +5,10 @@ export class FaturamentoRoutes {
   constructor(private readonly controller: FaturamentoController) {}
 
   register(router: ApiRouter) {
+    const relatorios = [['RELATORIOS', 2]] as const
+    router.post('/relatorios/vendas/view', this.controller.viewRelatorio, relatorios, 200)
+    router.post('/relatorios/vendas/param', this.controller.paramRelatorio, relatorios, 200)
+    router.post('/relatorios/itensVendidos/view', this.controller.viewRanking, relatorios, 200)
     router.post('/faturamento/vendas/view', this.controller.view, [['FATURAMENTO', 2]], 200)
     router.post('/faturamento/vendas/detalhar', this.controller.detalhar, [['FATURAMENTO', 2]], 200)
     const acesso = [['FATURAMENTO', 1]] as const

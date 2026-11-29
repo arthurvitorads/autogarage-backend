@@ -23,6 +23,7 @@ export class OrdemServicoValidator {
         throw new ApiError(400, 'Status inválido.')
       return value satisfies TStatusOrdemServico
     })
+    const cliente = data.cn_pessoa == null ? undefined : Data.id(data.cn_pessoa)
     const classificacao = this.filtroLista(data.classificacao).map(Data.id)
     const marca = this.filtroLista(data.an_marca).map((value) => Data.text(value, 'a marca'))
     const modelo = this.filtroLista(data.an_modelo).map((value) => Data.text(value, 'o modelo'))
@@ -36,6 +37,7 @@ export class OrdemServicoValidator {
       throw new ApiError(400, 'Período inválido.')
     return {
       ...(status.length ? { status } : {}),
+      ...(cliente ? { cliente } : {}),
       ...(classificacao.length ? { classificacao } : {}),
       ...(marca.length ? { marca } : {}),
       ...(modelo.length ? { modelo } : {}),

@@ -34,6 +34,8 @@ export class OrdemServicoRoutes {
       this.controller.manutAltClassificacao,
       [['CADASTROS', 1]],
     )
+    router.post('/relatorios/ordensServico/view', this.controller.viewRelatorio, [['RELATORIOS', 2]], 200)
+    router.post('/relatorios/ordensServico/param', this.controller.paramRelatorio, [['RELATORIOS', 2]], 200)
     router.post('/ordensServico/view', this.controller.view, [['ORDEM_SERVICO', 2]], 200)
     router.post('/ordensServico/detalhar', this.controller.detalhar, [['ORDEM_SERVICO', 2]], 200)
     router.post(

@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
-import type { IManutVenda, TStatusVenda } from '../interfaces/faturamento.js'
+import type { IFiltroRankingVenda, IFiltroRelatorioVenda, IManutVenda, TStatusVenda } from '../interfaces/faturamento.js'
 import { ApiError } from '../interfaces/error.js'
 import { createHash } from 'node:crypto'
 
@@ -38,6 +38,58 @@ export class FaturamentoRepository {
       this.db.fatVenda.count({ where }),
     ])
     return { vendas, total }
+  }
+
+  async viewRelatorio(page: number, limit: number, filtros: IFiltroRelatorioVenda) {
+    const where: Prisma.FatVendaWhereInput = {
+      ...(filtros.status ? { ca_status: filtros.status } : {}),
+      ...(filtros.cliente === undefined ? {} : { cn_pessoa: filtros.cliente }),
+      ...(filtros.comOrdem === undefined ? {} : { cn_ordem: filtros.comOrdem ? { not: null } : null }),
+      ...(filtros.inicio || filtros.fim ? { dt_inc: this.intervalo(filtros) } : {}),
+    }
+    const [vendas, total] = await this.db.$transaction([
+      this.db.fatVenda.findMany({
+        where,
+        select: { cn_venda: true, cn_ordem: true, nm_ordem: true, an_cliente: true, ca_status: true,
+          vl_total: true, dt_inc: true, dt_faturamento: true },
+        orderBy: { cn_venda: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.db.fatVenda.count({ where }),
+    ])
+    return { vendas, total }
+  }
+
+  paramRelatorio() {
+    return this.db.cadPessoa.findMany({
+      where: { vendas: { some: {} } },
+      select: { cn_pessoa: true, an_nome: true, an_razao_social: true },
+      orderBy: [{ an_nome: 'asc' }, { an_razao_social: 'asc' }, { cn_pessoa: 'asc' }],
+    })
+  }
+
+  async viewRanking(filtros: IFiltroRankingVenda) {
+    const grupos = await this.db.fatItemVenda.groupBy({
+      by: ['ca_tipo', 'cn_produto', 'cn_servico'],
+      where: {
+        ...(filtros.tipo ? { ca_tipo: filtros.tipo } : {}),
+        venda: { ca_status: 'FATURADA', dt_faturamento: { not: null, ...this.intervalo(filtros) } },
+      },
+      _sum: { qt_quantidade: true },
+      _max: { an_descr: true },
+      orderBy: [{ _sum: { qt_quantidade: 'desc' } }, { ca_tipo: 'asc' }, { cn_produto: 'asc' }, { cn_servico: 'asc' }],
+    })
+    return grupos.map((item) => ({
+      ca_tipo: item.ca_tipo,
+      codigo: item.cn_produto ?? item.cn_servico,
+      an_descr: item._max.an_descr ?? '',
+      qt_quantidade: Number(item._sum.qt_quantidade ?? 0),
+    }))
+  }
+
+  private intervalo(filtros: IFiltroRankingVenda | IFiltroRelatorioVenda) {
+    return { ...(filtros.inicio ? { gte: filtros.inicio } : {}), ...(filtros.fim ? { lte: filtros.fim } : {}) }
   }
 
   detalhar(id: bigint) {
@@ -295,5 +347,5 @@ export class FaturamentoRepository {
 
 export type IFaturamentoRepository = Pick<
   FaturamentoRepository,
-  'view' | 'detalhar' | 'manutInc' | 'manutFaturar' | 'manutCancelar' | 'manutEstornar'
+  'view' | 'viewRelatorio' | 'paramRelatorio' | 'viewRanking' | 'detalhar' | 'manutInc' | 'manutFaturar' | 'manutCancelar' | 'manutEstornar'
 >

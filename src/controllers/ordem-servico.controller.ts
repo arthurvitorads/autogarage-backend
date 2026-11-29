@@ -30,6 +30,13 @@ export class OrdemServicoController {
     )
   }
 
+  viewRelatorio = (request: FastifyRequest) => {
+    const { page, limit } = PaginationValidator.parse(request.body)
+    return this.service.viewRelatorio(page, limit, OrdemServicoValidator.validarFiltros(request.body))
+  }
+
+  paramRelatorio = () => this.service.paramRelatorio()
+
   detalhar = (request: FastifyRequest) => this.service.detalhar(this.id(request))
 
   paramFuncionarios = () => this.service.paramFuncionarios()

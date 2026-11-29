@@ -41,6 +41,26 @@ export class OrdemServicoRepository {
   }
 
   async view(page: number, limit: number, search: string, filters: IFiltroOrdemServico = {}) {
+    const where = this.filtrosConsulta(search, filters)
+    const [ordens, total] = await this.db.$transaction([
+      this.db.ordOrdemServico.findMany({
+        where,
+        include: {
+          venda: { select: { cn_venda: true, ca_status: true } },
+          pessoa: true,
+          responsaveis: incluirResponsaveis,
+          itens: { orderBy: { cn_item: 'asc' } },
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { nm_numero: 'desc' },
+      }),
+      this.db.ordOrdemServico.count({ where }),
+    ])
+    return { ordens, total }
+  }
+
+  private filtrosConsulta(search: string, filters: IFiltroOrdemServico) {
     const where: Prisma.OrdOrdemServicoWhereInput = search
       ? {
           OR: [
@@ -64,6 +84,7 @@ export class OrdemServicoRepository {
           ],
         }
       : {}
+    if (filters.cliente !== undefined) where.cn_pessoa = filters.cliente
     if (filters.status?.length) where.ca_status = { in: filters.status }
     if (filters.billable) {
       where.ca_status = 'FINALIZADO'
@@ -78,14 +99,23 @@ export class OrdemServicoRepository {
         ...(filters.inicio ? { gte: filters.inicio } : {}),
         ...(filters.fim ? { lte: filters.fim } : {}),
       }
+    return where
+  }
+
+  async viewRelatorio(page: number, limit: number, filters: IFiltroOrdemServico) {
+    const where = this.filtrosConsulta('', filters)
     const [ordens, total] = await this.db.$transaction([
       this.db.ordOrdemServico.findMany({
         where,
-        include: {
-          venda: { select: { cn_venda: true, ca_status: true } },
-          pessoa: true,
-          responsaveis: incluirResponsaveis,
-          itens: { orderBy: { cn_item: 'asc' } },
+        select: {
+          nm_numero: true,
+          ca_status: true,
+          dt_entrada: true,
+          dt_previsao: true,
+          an_placa: true,
+          an_marca: true,
+          an_modelo: true,
+          pessoa: { select: { an_nome: true, an_razao_social: true } },
         },
         skip: (page - 1) * limit,
         take: limit,
@@ -94,6 +124,14 @@ export class OrdemServicoRepository {
       this.db.ordOrdemServico.count({ where }),
     ])
     return { ordens, total }
+  }
+
+  paramClientesRelatorio() {
+    return this.db.cadPessoa.findMany({
+      where: { ordens: { some: {} } },
+      select: { cn_pessoa: true, an_nome: true, an_razao_social: true },
+      orderBy: [{ an_nome: 'asc' }, { an_razao_social: 'asc' }, { cn_pessoa: 'asc' }],
+    })
   }
 
   paramFuncionarios() {
@@ -555,6 +593,8 @@ export type IOrdemServicoRepository = Pick<
   | 'viewClassificacao'
   | 'manutClassificacao'
   | 'view'
+  | 'viewRelatorio'
+  | 'paramClientesRelatorio'
   | 'detalhar'
   | 'paramFuncionarios'
   | 'consultarPlaca'

@@ -1,5 +1,5 @@
 import { ApiError } from '../interfaces/error.js'
-import type { IManutVenda, TStatusVenda } from '../interfaces/faturamento.js'
+import type { IFiltroRankingVenda, IFiltroRelatorioVenda, IManutVenda, TStatusVenda } from '../interfaces/faturamento.js'
 import { DataValidator as Data } from './data.validator.js'
 import { OrdemServicoValidator } from './ordem-servico.validator.js'
 
@@ -42,6 +42,34 @@ export class FaturamentoValidator {
     if (!status) return
     if (status === 'ABERTA' || status === 'CANCELADA' || status === 'FATURADA') return status
     throw new ApiError(400, 'Status da venda inválido.')
+  }
+
+  static relatorio(body: unknown): IFiltroRelatorioVenda {
+    const data = Data.object(body ?? {})
+    const status = this.status(data)
+    return {
+      ...this.periodo(data),
+      ...(status ? { status } : {}),
+      ...(data.cn_pessoa == null ? {} : { cliente: Data.id(data.cn_pessoa) }),
+      ...(data.bo_com_ordem == null ? {} : { comOrdem: Data.boolean(data.bo_com_ordem) }),
+    }
+  }
+
+  static ranking(body: unknown): IFiltroRankingVenda {
+    const data = Data.object(body ?? {})
+    const tipo = data.ca_tipo
+    if (tipo != null && tipo !== 'PROD' && tipo !== 'SERV')
+      throw new ApiError(400, 'Tipo de item inválido.')
+    return { ...this.periodo(data), ...(tipo == null ? {} : { tipo }) }
+  }
+
+  private static periodo(data: Record<string, unknown>) {
+    const inicio = data.inicio == null ? undefined : new Date(Data.text(data.inicio, 'a data inicial'))
+    const fim = data.fim == null ? undefined : new Date(Data.text(data.fim, 'a data final'))
+    if ((inicio && !Number.isFinite(inicio.getTime())) ||
+        (fim && !Number.isFinite(fim.getTime())) || (inicio && fim && inicio > fim))
+      throw new ApiError(400, 'Período inválido.')
+    return { ...(inicio ? { inicio } : {}), ...(fim ? { fim } : {}) }
   }
 
   private static valor(value: unknown) {

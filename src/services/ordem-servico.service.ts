@@ -34,6 +34,31 @@ export class OrdemServicoService {
     })
   }
 
+  async viewRelatorio(page: number, limit: number, filters: IFiltroOrdemServico) {
+    const { ordens, total } = await this.ordemServico.viewRelatorio(page, limit, filters)
+    return ApiResponse.page({
+      dados: ordens.map(({ pessoa, ...ordem }) => ({
+        ...ordem,
+        an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
+      })),
+      pagination: ApiResponse.pagination(page, limit, total),
+    })
+  }
+
+  async paramRelatorio() {
+    const [pessoas, marcas] = await Promise.all([
+      this.ordemServico.paramClientesRelatorio(),
+      this.ordemServico.paramVeiculos(),
+    ])
+    return {
+      clientes: pessoas.map((pessoa) => ({
+        cn_pessoa: pessoa.cn_pessoa.toString(),
+        an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
+      })).sort((a, b) => a.an_cliente.localeCompare(b.an_cliente, 'pt-BR')),
+      marcas,
+    }
+  }
+
   async detalhar(id: bigint) {
     const ordem = await this.ordemServico.detalhar(id)
     if (!ordem) throw new ApiError(404, 'Ordem de serviço não encontrada.')

@@ -18,3 +18,17 @@ export interface IManutVenda {
   vl_acrescimo_serv: number
   itens: IItemVendaEntrada[]
 }
+
+export interface IFiltroRelatorioVenda {
+  inicio?: Date
+  fim?: Date
+  status?: TStatusVenda
+  cliente?: bigint
+  comOrdem?: boolean
+}
+
+export interface IFiltroRankingVenda {
+  inicio?: Date
+  fim?: Date
+  tipo?: IItemVendaEntrada['ca_tipo']
+}
