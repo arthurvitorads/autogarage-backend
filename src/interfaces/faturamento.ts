@@ -22,13 +22,13 @@ export interface IManutVenda {
 export interface IFiltroRelatorioVenda {
   inicio?: Date
   fim?: Date
-  status?: TStatusVenda
-  cliente?: bigint
+  status?: TStatusVenda[]
+  cliente?: bigint[]
   comOrdem?: boolean
 }
 
 export interface IFiltroRankingVenda {
   inicio?: Date
   fim?: Date
-  tipo?: IItemVendaEntrada['ca_tipo']
+  tipo?: IItemVendaEntrada['ca_tipo'][]
 }

@@ -124,7 +124,7 @@ export class OrdemServicoRepository {
           ],
         }
       : {}
-    if (filters.cliente !== undefined) where.cn_pessoa = filters.cliente
+    if (filters.cliente?.length) where.cn_pessoa = { in: filters.cliente }
     if (filters.status?.length) where.ca_status = { in: filters.status }
     if (filters.classificacao?.length) where.cn_classificacao_os = { in: filters.classificacao }
     if (filters.marca?.length) where.an_marca = { in: filters.marca, mode: 'insensitive' }

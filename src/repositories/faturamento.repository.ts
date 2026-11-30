@@ -16,7 +16,7 @@ export class FaturamentoRepository {
     const digitos = search.replace(/^0+/, '')
     const codigo = /^\d{1,19}$/.test(digitos) ? BigInt(digitos) : null
     const where: Prisma.FatVendaWhereInput = {
-      ...(filtros.status ? { ca_status: filtros.status } : {}),
+      ...(filtros.status?.length ? { ca_status: { in: filtros.status } } : {}),
       ...(filtros.inicio || filtros.fim ? { dt_inc: this.intervalo(filtros) } : {}),
       ...(search
         ? {
@@ -91,8 +91,8 @@ export class FaturamentoRepository {
 
   async viewRelatorio(page: number, limit: number, filtros: IFiltroRelatorioVenda) {
     const where: Prisma.FatVendaWhereInput = {
-      ...(filtros.status ? { ca_status: filtros.status } : {}),
-      ...(filtros.cliente === undefined ? {} : { cn_pessoa: filtros.cliente }),
+      ...(filtros.status?.length ? { ca_status: { in: filtros.status } } : {}),
+      ...(filtros.cliente?.length ? { cn_pessoa: { in: filtros.cliente } } : {}),
       ...(filtros.comOrdem === undefined ? {} : { cn_ordem: filtros.comOrdem ? { not: null } : null }),
       ...(filtros.inicio || filtros.fim ? { dt_inc: this.intervalo(filtros) } : {}),
     }
@@ -122,7 +122,7 @@ export class FaturamentoRepository {
     const grupos = await this.db.fatItemVenda.groupBy({
       by: ['ca_tipo', 'cn_produto', 'cn_servico'],
       where: {
-        ...(filtros.tipo ? { ca_tipo: filtros.tipo } : {}),
+        ...(filtros.tipo?.length ? { ca_tipo: { in: filtros.tipo } } : {}),
         venda: { ca_status: 'FATURADA', dt_faturamento: { not: null, ...this.intervalo(filtros) } },
       },
       _sum: { qt_quantidade: true },

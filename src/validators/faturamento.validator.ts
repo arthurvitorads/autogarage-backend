@@ -37,30 +37,31 @@ export class FaturamentoValidator {
     return chave
   }
 
-  static status(body: unknown): TStatusVenda | undefined {
-    const status = Data.object(body).ca_status
-    if (!status) return
+  private static status(status: unknown): TStatusVenda {
     if (status === 'ABERTA' || status === 'CANCELADA' || status === 'FATURADA') return status
     throw new ApiError(400, 'Status da venda inválido.')
   }
 
   static relatorio(body: unknown): IFiltroRelatorioVenda {
     const data = Data.object(body ?? {})
-    const status = this.status(data)
+    const status = Data.filtroLista(data.ca_status).map(this.status)
+    const cliente = Data.filtroLista(data.cn_pessoa).map(Data.id)
+    const vinculos = [...new Set(Data.filtroLista(data.bo_com_ordem).map(Data.boolean))]
     return {
       ...this.periodo(data),
-      ...(status ? { status } : {}),
-      ...(data.cn_pessoa == null ? {} : { cliente: Data.id(data.cn_pessoa) }),
-      ...(data.bo_com_ordem == null ? {} : { comOrdem: Data.boolean(data.bo_com_ordem) }),
+      ...(status.length ? { status } : {}),
+      ...(cliente.length ? { cliente } : {}),
+      ...(vinculos.length === 1 ? { comOrdem: vinculos[0] } : {}),
     }
   }
 
   static ranking(body: unknown): IFiltroRankingVenda {
     const data = Data.object(body ?? {})
-    const tipo = data.ca_tipo
-    if (tipo != null && tipo !== 'PROD' && tipo !== 'SERV')
+    const tipo = [...new Set(Data.filtroLista(data.ca_tipo).map((value) => {
+      if (value === 'PROD' || value === 'SERV') return value
       throw new ApiError(400, 'Tipo de item inválido.')
-    return { ...this.periodo(data), ...(tipo == null ? {} : { tipo }) }
+    }))]
+    return { ...this.periodo(data), ...(tipo.length === 1 ? { tipo } : {}) }
   }
 
   private static periodo(data: Record<string, unknown>) {

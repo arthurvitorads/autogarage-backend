@@ -4,7 +4,7 @@ export type TAcaoOrdemServico = 'INICIAR' | 'FINALIZAR' | 'CANCELAR' | 'REABRIR'
 export interface IFiltroOrdemServico {
   status?: TStatusOrdemServico[]
   classificacao?: bigint[]
-  cliente?: bigint
+  cliente?: bigint[]
   marca?: string[]
   modelo?: string[]
   inicio?: Date

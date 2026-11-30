@@ -31,6 +31,13 @@ export class DataValidator {
     return value.trim()
   }
 
+  static filtroLista(value: unknown): unknown[] {
+    if (value == null || value === '') return []
+    const lista = Array.isArray(value) ? value : [value]
+    if (lista.length > 500) throw new ApiError(400, 'Quantidade de filtros inválida.')
+    return lista
+  }
+
   static boolean(value: unknown): boolean {
     if (typeof value !== 'boolean') throw new ApiError(400, 'Indicador inválido.')
     return value

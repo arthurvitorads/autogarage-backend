@@ -13,7 +13,7 @@ import { DataValidator as Data } from './data.validator.js'
 export class OrdemServicoValidator {
   static validarFiltros(query: unknown): IFiltroOrdemServico {
     const data = Data.object(query ?? {})
-    const status = this.filtroLista(data.status).map((value) => {
+    const status = Data.filtroLista(data.status).map((value) => {
       if (
         value !== 'ABERTO' &&
         value !== 'EM_ANDAMENTO' &&
@@ -23,10 +23,10 @@ export class OrdemServicoValidator {
         throw new ApiError(400, 'Status inválido.')
       return value satisfies TStatusOrdemServico
     })
-    const cliente = data.cn_pessoa == null ? undefined : Data.id(data.cn_pessoa)
-    const classificacao = this.filtroLista(data.classificacao).map(Data.id)
-    const marca = this.filtroLista(data.an_marca).map((value) => Data.text(value, 'a marca'))
-    const modelo = this.filtroLista(data.an_modelo).map((value) => Data.text(value, 'o modelo'))
+    const cliente = Data.filtroLista(data.cn_pessoa).map(Data.id)
+    const classificacao = Data.filtroLista(data.classificacao).map(Data.id)
+    const marca = Data.filtroLista(data.an_marca).map((value) => Data.text(value, 'a marca'))
+    const modelo = Data.filtroLista(data.an_modelo).map((value) => Data.text(value, 'o modelo'))
     const inicio = data.inicio ? new Date(Data.text(data.inicio, 'a data inicial')) : undefined
     const fim = data.fim ? new Date(Data.text(data.fim, 'a data final')) : undefined
     if (
@@ -37,18 +37,13 @@ export class OrdemServicoValidator {
       throw new ApiError(400, 'Período inválido.')
     return {
       ...(status.length ? { status } : {}),
-      ...(cliente ? { cliente } : {}),
+      ...(cliente.length ? { cliente } : {}),
       ...(classificacao.length ? { classificacao } : {}),
       ...(marca.length ? { marca } : {}),
       ...(modelo.length ? { modelo } : {}),
       ...(inicio ? { inicio } : {}),
       ...(fim ? { fim } : {}),
     }
-  }
-
-  private static filtroLista(value: unknown): unknown[] {
-    if (value === undefined || value === null || value === '') return []
-    return this.validarLista(Array.isArray(value) ? value : [value], 500)
   }
 
   static validarMovimento(body: unknown): IMovimentoOrdemServico {
