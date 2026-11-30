@@ -63,7 +63,6 @@ export class DocumentoService {
     }
 
     return {
-      ca_cnpj: cnpj,
       an_razao_social: data.razao_social.trim(),
       an_nome_fantasia: typeof data.nome_fantasia === 'string' ? data.nome_fantasia.trim() : '',
       an_email: typeof data.email === 'string' ? data.email.trim() : '',

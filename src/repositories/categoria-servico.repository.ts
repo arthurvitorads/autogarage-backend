@@ -5,12 +5,14 @@ import type { IManutCategoriaServico } from '../interfaces/categoria-servico.js'
 export class CategoriaServicoRepository {
   constructor(private readonly db: PrismaClient) {}
 
+  private readonly campos = { cn_categ_serv: true, an_descr: true }
+
   view() {
-    return this.db.cadCategoriaServico.findMany({ orderBy: { an_descr: 'asc' } })
+    return this.db.cadCategoriaServico.findMany({ select: this.campos, orderBy: { an_descr: 'asc' } })
   }
 
   manutInc(values: IManutCategoriaServico) {
-    return this.db.cadCategoriaServico.create({ data: values })
+    return this.db.cadCategoriaServico.create({ data: values, select: this.campos })
   }
 
   manutAlt(id: number, values: IManutCategoriaServico) {
@@ -24,6 +26,7 @@ export class CategoriaServicoRepository {
         const record = await transaction.cadCategoriaServico.update({
           where,
           data: { ...values, dt_alt: updatedAt },
+          select: this.campos,
         })
         if (previous.an_descr !== record.an_descr) {
           await transaction.cadServico.updateMany({

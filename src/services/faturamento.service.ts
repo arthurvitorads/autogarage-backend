@@ -10,7 +10,9 @@ export class FaturamentoService {
   async view(page: number, limit: number, search: string, filtros: IFiltroRelatorioVenda) {
     const { vendas, total } = await this.faturamento.view(page, limit, search, filtros)
     return ApiResponse.page({
-      dados: vendas.map(FaturamentoModel.paraResposta),
+      dados: vendas.map(({ cn_venda, vl_total, ...campos }) => ({
+        ...campos, cn_venda: cn_venda.toString(), vl_total: Number(vl_total),
+      })),
       pagination: ApiResponse.pagination(page, limit, total),
     })
   }
@@ -54,7 +56,8 @@ export class FaturamentoService {
   }
 
   async manutCancelar(id: bigint) {
-    return FaturamentoModel.paraResposta(await this.faturamento.manutCancelar(id))
+    await this.faturamento.manutCancelar(id)
+    return null
   }
 
   async manutEstornar(id: bigint) {

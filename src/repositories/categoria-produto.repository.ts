@@ -5,12 +5,14 @@ import type { IManutCategoriaProduto } from '../interfaces/categoria-produto.js'
 export class CategoriaProdutoRepository {
   constructor(private readonly db: PrismaClient) {}
 
+  private readonly campos = { cn_categ_prod: true, an_descr: true }
+
   view() {
-    return this.db.cadCategoriaProduto.findMany({ orderBy: { an_descr: 'asc' } })
+    return this.db.cadCategoriaProduto.findMany({ select: this.campos, orderBy: { an_descr: 'asc' } })
   }
 
   manutInc(values: IManutCategoriaProduto) {
-    return this.db.cadCategoriaProduto.create({ data: values })
+    return this.db.cadCategoriaProduto.create({ data: values, select: this.campos })
   }
 
   manutAlt(id: number, values: IManutCategoriaProduto) {
@@ -24,6 +26,7 @@ export class CategoriaProdutoRepository {
         const record = await transaction.cadCategoriaProduto.update({
           where,
           data: { ...values, dt_alt: updatedAt },
+          select: this.campos,
         })
         if (previous.an_descr !== record.an_descr) {
           await transaction.cadProduto.updateMany({

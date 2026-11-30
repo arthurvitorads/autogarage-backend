@@ -45,11 +45,12 @@ export class OrdemServicoRepository {
     const [ordens, total] = await this.db.$transaction([
       this.db.ordOrdemServico.findMany({
         where,
-        include: {
+        select: {
+          cn_ordem: true, nm_numero: true, cn_classificacao_os: true, ca_status: true,
+          an_placa: true, an_marca: true, an_modelo: true, dt_entrada: true, dt_previsao: true,
           venda: { select: { cn_venda: true, ca_status: true } },
-          pessoa: true,
-          responsaveis: incluirResponsaveis,
-          itens: { orderBy: { cn_item: 'asc' } },
+          pessoa: { select: { an_nome: true, an_razao_social: true } },
+          _count: { select: { itens: true } },
         },
         skip: (page - 1) * limit,
         take: limit,
@@ -292,7 +293,7 @@ export class OrdemServicoRepository {
           data: { an_descr },
         })
         if (!count) throw new ApiError(404, 'Imagem não encontrada nesta ordem de serviço.')
-        return { cn_evidencia: cn_evidencia.toString(), an_descr }
+        return { an_descr }
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     )

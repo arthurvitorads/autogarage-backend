@@ -3,7 +3,10 @@ import type { AdmPerfil } from '@prisma/client'
 export class PerfilModel {
   static paraResposta(perfil: AdmPerfil) {
     return {
-      ...perfil,
+      an_descr: perfil.an_descr,
+      bo_sts_reg: perfil.bo_sts_reg,
+      dt_inc: perfil.dt_inc,
+      dt_alt: perfil.dt_alt,
       cn_perfil: perfil.cn_perfil.toString(),
     }
   }

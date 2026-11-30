@@ -6,20 +6,20 @@ export class OrdemServicoModel {
     an_nome,
     an_descr,
     ca_mime,
-    bl_imagem,
+    an_imagem_base64,
   }: {
     cn_evidencia: bigint
     an_nome: string
     an_descr: string
     ca_mime: string
-    bl_imagem: Uint8Array
+    an_imagem_base64: string
   }) {
     return {
       cn_evidencia: cn_evidencia.toString(),
       an_nome,
       an_descr,
       ca_mime,
-      bl_imagem: Buffer.from(bl_imagem).toString('base64'),
+      an_imagem_base64,
     }
   }
 
@@ -42,9 +42,12 @@ export class OrdemServicoModel {
 
   static item(item: OrdItemOs) {
     return {
-      ...item,
       cn_item: item.cn_item.toString(),
-      cn_ordem: item.cn_ordem.toString(),
+      ca_tipo: item.ca_tipo,
+      cn_produto: item.cn_produto,
+      cn_servico: item.cn_servico,
+      an_descr: item.an_descr,
+      ca_unidade: item.ca_unidade,
       qt_quantidade: Number(item.qt_quantidade),
       vl_unitario: Number(item.vl_unitario),
       vl_total: Number(item.vl_total),
@@ -59,9 +62,23 @@ export class OrdemServicoModel {
       venda?: { cn_venda: bigint; ca_status: string } | null
     },
   ) {
-    const { pessoa, itens, venda, responsaveis, ...data } = ordem
+    const { pessoa, itens, venda, responsaveis } = ordem
     return {
-      ...data,
+      nm_numero: ordem.nm_numero,
+      ca_status: ordem.ca_status,
+      an_motivo_cancelamento: ordem.an_motivo_cancelamento,
+      dt_inicio: ordem.dt_inicio,
+      dt_entrada: ordem.dt_entrada,
+      dt_previsao: ordem.dt_previsao,
+      an_responsavel: ordem.an_responsavel,
+      an_placa: ordem.an_placa,
+      an_marca: ordem.an_marca,
+      an_modelo: ordem.an_modelo,
+      nm_ano: ordem.nm_ano,
+      an_cor: ordem.an_cor,
+      qt_quilometragem: ordem.qt_quilometragem,
+      an_solicitacao: ordem.an_solicitacao,
+      an_obs: ordem.an_obs,
       cn_ordem: ordem.cn_ordem.toString(),
       cn_pessoa: ordem.cn_pessoa.toString(),
       responsaveis: responsaveis.map(({ pessoa }) => OrdemServicoModel.responsavel(pessoa)),

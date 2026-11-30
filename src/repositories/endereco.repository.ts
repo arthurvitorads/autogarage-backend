@@ -5,7 +5,9 @@ export class EnderecoRepository {
 
   domain() {
     return this.db.endEstado.findMany({
-      orderBy: [{ ca_pais: 'asc' }, { ca_uf: 'asc' }],
+      where: { ca_pais: 'BR' },
+      select: { cn_estado: true, an_descr: true, ca_uf: true },
+      orderBy: { ca_uf: 'asc' },
     })
   }
 }

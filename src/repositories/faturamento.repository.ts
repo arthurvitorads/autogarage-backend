@@ -31,7 +31,10 @@ export class FaturamentoRepository {
     const [vendas, total] = await this.db.$transaction([
       this.db.fatVenda.findMany({
         where,
-        include: incluirItens,
+        select: {
+          cn_venda: true, nm_ordem: true, an_cliente: true, ca_status: true,
+          vl_total: true, dt_inc: true, dt_faturamento: true,
+        },
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { cn_venda: 'desc' },
@@ -212,7 +215,7 @@ export class FaturamentoRepository {
       return tx.fatVenda.update({
         where: { cn_venda: id },
         data: { ca_status: 'CANCELADA', cn_ordem: null, dt_alt: new Date() },
-        include: incluirItens,
+        select: { cn_venda: true },
       })
     })
   }

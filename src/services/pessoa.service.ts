@@ -17,15 +17,13 @@ export class PessoaService {
     return pessoaRepository
   }
 
-  async param() {
-    const pessoas = await this.pessoaRepository.param()
+  async param(incluirDocumento = false) {
+    const pessoas = await this.pessoaRepository.param(incluirDocumento)
     return pessoas.map((pessoa) => ({
       cn_pessoa: pessoa.cn_pessoa.toString(),
-      ca_tipo: pessoa.ca_tipo,
       an_nome: pessoa.an_nome,
       an_razao_social: pessoa.an_razao_social,
-      ca_cpf: pessoa.ca_cpf,
-      ca_cnpj: pessoa.ca_cnpj,
+      ...(incluirDocumento ? { ca_cpf: pessoa.ca_cpf, ca_cnpj: pessoa.ca_cnpj } : {}),
     }))
   }
 

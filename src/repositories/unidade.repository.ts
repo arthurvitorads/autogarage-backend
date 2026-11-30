@@ -5,12 +5,14 @@ import type { IManutUnidade } from '../interfaces/unidade.js'
 export class UnidadeRepository {
   constructor(private readonly db: PrismaClient) {}
 
+  private readonly campos = { cn_unidade: true, an_descr: true, ca_sigla: true }
+
   view() {
-    return this.db.cadUnidade.findMany({ orderBy: { an_descr: 'asc' } })
+    return this.db.cadUnidade.findMany({ select: this.campos, orderBy: { an_descr: 'asc' } })
   }
 
   manutInc(values: IManutUnidade) {
-    return this.db.cadUnidade.create({ data: values })
+    return this.db.cadUnidade.create({ data: values, select: this.campos })
   }
 
   manutAlt(id: number, values: IManutUnidade) {
@@ -24,6 +26,7 @@ export class UnidadeRepository {
         const record = await transaction.cadUnidade.update({
           where,
           data: { ...values, dt_alt: updatedAt },
+          select: this.campos,
         })
         if (previous.ca_sigla !== record.ca_sigla) {
           await transaction.cadProduto.updateMany({

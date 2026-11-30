@@ -5,12 +5,14 @@ import type { IManutMarca } from '../interfaces/marca.js'
 export class MarcaRepository {
   constructor(private readonly db: PrismaClient) {}
 
+  private readonly campos = { cn_marca: true, an_descr: true }
+
   view() {
-    return this.db.cadMarca.findMany({ orderBy: { an_descr: 'asc' } })
+    return this.db.cadMarca.findMany({ select: this.campos, orderBy: { an_descr: 'asc' } })
   }
 
   manutInc(values: IManutMarca) {
-    return this.db.cadMarca.create({ data: values })
+    return this.db.cadMarca.create({ data: values, select: this.campos })
   }
 
   manutAlt(id: number, values: IManutMarca) {
@@ -24,6 +26,7 @@ export class MarcaRepository {
         const record = await transaction.cadMarca.update({
           where,
           data: { ...values, dt_alt: updatedAt },
+          select: this.campos,
         })
         if (previous.an_descr !== record.an_descr) {
           await transaction.cadProduto.updateMany({

@@ -20,10 +20,10 @@ export class PessoaRoutes {
       [
         ['CADASTROS', 2],
         ['ORDEM_SERVICO', 1],
-        ['FATURAMENTO', 1],
       ],
       200,
     )
+    router.post('/faturamento/clientes/param', this.controller.paramVenda, [['FATURAMENTO', 1]], 200)
     router.manut('/pessoa/manut', 'cn_pessoa', this.controller.manutInc, this.controller.manutAlt, [
       ['CADASTROS', 1],
     ])

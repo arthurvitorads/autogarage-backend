@@ -38,9 +38,11 @@ export class PessoaRepository {
     })
   }
 
-  param() {
+  param(incluirDocumento = false) {
     return this.db.cadPessoa.findMany({
       where: { bo_sts_reg: true, bo_categ_cliente: true },
+      select: { cn_pessoa: true, an_nome: true, an_razao_social: true,
+        ca_cpf: incluirDocumento, ca_cnpj: incluirDocumento },
       orderBy: { an_nome: 'asc' },
     })
   }
