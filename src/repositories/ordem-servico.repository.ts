@@ -22,6 +22,10 @@ const incluirResponsaveis = {
   select: { pessoa: { select: selecionarResponsavel } },
 } satisfies Prisma.OrdOrdemServico$responsaveisArgs
 
+const prioridadeStatus = new Map(
+  ['ABERTO', 'EM_ANDAMENTO', 'FINALIZADO', 'CANCELADO'].map((status, indice) => [status, indice]),
+)
+
 export class OrdemServicoRepository {
   constructor(private readonly db: PrismaClient) {}
 
@@ -42,9 +46,9 @@ export class OrdemServicoRepository {
 
   async view(page: number, limit: number, search: string, filters: IFiltroOrdemServico = {}) {
     const where = this.filtrosConsulta(search, filters)
-    const [ordens, total] = await this.db.$transaction([
-      this.db.ordOrdemServico.findMany({
-        where,
+    return this.paginarPorStatus(where, page, limit, (tx, janela) =>
+      tx.ordOrdemServico.findMany({
+        ...janela,
         select: {
           cn_ordem: true, nm_numero: true, cn_classificacao_os: true, ca_status: true,
           an_placa: true, an_marca: true, an_modelo: true, dt_entrada: true, dt_previsao: true,
@@ -52,13 +56,48 @@ export class OrdemServicoRepository {
           pessoa: { select: { an_nome: true, an_razao_social: true } },
           _count: { select: { itens: true } },
         },
-        skip: (page - 1) * limit,
-        take: limit,
         orderBy: { nm_numero: 'desc' },
       }),
-      this.db.ordOrdemServico.count({ where }),
-    ])
-    return { ordens, total }
+    )
+  }
+
+  private paginarPorStatus<T>(
+    where: Prisma.OrdOrdemServicoWhereInput,
+    page: number,
+    limit: number,
+    consultar: (
+      tx: Prisma.TransactionClient,
+      janela: { where: Prisma.OrdOrdemServicoWhereInput; skip: number; take: number },
+    ) => PromiseLike<T[]>,
+  ) {
+    return this.db.$transaction(async (tx) => {
+      const grupos = await tx.ordOrdemServico.groupBy({ by: ['ca_status'], where, _count: { _all: true } })
+      grupos.sort((a, b) =>
+        (prioridadeStatus.get(a.ca_status) ?? prioridadeStatus.size) -
+        (prioridadeStatus.get(b.ca_status) ?? prioridadeStatus.size) ||
+        a.ca_status.localeCompare(b.ca_status),
+      )
+
+      const total = grupos.reduce((soma, grupo) => soma + grupo._count._all, 0)
+      const consultas: PromiseLike<T[]>[] = []
+      let skip = (page - 1) * limit
+      let restante = limit
+      for (const { ca_status, _count } of grupos) {
+        if (restante === 0) break
+        if (skip >= _count._all) {
+          skip -= _count._all
+          continue
+        }
+
+        const take = Math.min(restante, _count._all - skip)
+        consultas.push(consultar(tx, { where: { AND: [where, { ca_status }] }, skip, take }))
+        restante -= take
+        skip = 0
+      }
+
+      const ordens = (await Promise.all(consultas)).flat()
+      return { ordens, total }
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
   }
 
   private filtrosConsulta(search: string, filters: IFiltroOrdemServico) {
@@ -100,9 +139,9 @@ export class OrdemServicoRepository {
 
   async viewRelatorio(page: number, limit: number, filters: IFiltroOrdemServico) {
     const where = this.filtrosConsulta('', filters)
-    const [ordens, total] = await this.db.$transaction([
-      this.db.ordOrdemServico.findMany({
-        where,
+    return this.paginarPorStatus(where, page, limit, (tx, janela) =>
+      tx.ordOrdemServico.findMany({
+        ...janela,
         select: {
           nm_numero: true,
           ca_status: true,
@@ -113,13 +152,9 @@ export class OrdemServicoRepository {
           an_modelo: true,
           pessoa: { select: { an_nome: true, an_razao_social: true } },
         },
-        skip: (page - 1) * limit,
-        take: limit,
         orderBy: { nm_numero: 'desc' },
       }),
-      this.db.ordOrdemServico.count({ where }),
-    ])
-    return { ordens, total }
+    )
   }
 
   paramClientesRelatorio() {

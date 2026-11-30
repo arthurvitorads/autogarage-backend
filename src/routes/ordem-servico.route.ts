@@ -28,7 +28,6 @@ export class OrdemServicoRoutes {
     router.post('/relatorios/ordensServico/view', this.controller.viewRelatorio, [['RELATORIOS', 2]], 200)
     router.post('/relatorios/ordensServico/param', this.controller.paramRelatorio, [['RELATORIOS', 2]], 200)
     router.post('/ordensServico/view', this.controller.view, [['ORDEM_SERVICO', 2]], 200)
-    router.post('/ordensServico/detalhar', this.controller.detalhar, [['ORDEM_SERVICO', 2]], 200)
     router.manut(
       '/ordensServico/manut',
       'cn_ordem',
@@ -67,7 +66,7 @@ export class OrdemServicoRoutes {
       [['CADASTROS', 1]],
     )
     router.post(
-      '/ordensServico/consultar-placa',
+      '/ordensServico/placa',
       this.controller.consultarPlaca,
       [['ORDEM_SERVICO', 1]],
       200,

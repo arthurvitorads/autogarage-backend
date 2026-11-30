@@ -18,12 +18,18 @@ export class FaturamentoController {
 
   viewRelatorio = (request: FastifyRequest) => {
     const { page, limit } = PaginationValidator.parse(request.body)
-    return this.service.viewRelatorio(page, limit, FaturamentoValidator.relatorio(request.body))
+    const filtros = FaturamentoValidator.relatorio(request.body)
+    if (!Object.keys(filtros).length) throw new ApiError(400, 'Informe pelo menos um filtro.')
+    return this.service.viewRelatorio(page, limit, filtros)
   }
 
   paramRelatorio = () => this.service.paramRelatorio()
 
-  viewRanking = (request: FastifyRequest) => this.service.viewRanking(FaturamentoValidator.ranking(request.body))
+  viewRanking = (request: FastifyRequest) => {
+    const filtros = FaturamentoValidator.ranking(request.body)
+    if (!Object.keys(filtros).length) throw new ApiError(400, 'Informe pelo menos um filtro.')
+    return this.service.viewRanking(filtros)
+  }
 
   detalhar = (request: FastifyRequest) =>
     this.service.detalhar(DataValidator.id(DataValidator.object(request.body).cn_venda))
