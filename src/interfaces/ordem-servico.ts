@@ -43,7 +43,7 @@ export interface IManutEvidenciaOrdemServico {
   an_nome: string
   an_descr: string
   ca_mime: string
-  bl_imagem: Uint8Array<ArrayBuffer>
+  an_imagem_base64: string
 }
 
 export const MAX_ORDER_EVIDENCES = 5

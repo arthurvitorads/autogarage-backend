@@ -5,7 +5,7 @@ create table if not exists ord_evidencia_os (
   an_nome          text not null,
   an_descr         text not null default '',
   ca_mime          text not null,
-  bl_imagem        bytea not null,
+  an_imagem_base64 text not null,
   dt_inc           timestamptz not null default now()
 );
 
@@ -17,5 +17,5 @@ comment on column ord_evidencia_os.cn_ordem is 'Identificador da ordem de servi�
 comment on column ord_evidencia_os.an_nome is 'Nome original do arquivo da evidência.';
 comment on column ord_evidencia_os.an_descr is 'Descrição opcional da imagem de evidência.';
 comment on column ord_evidencia_os.ca_mime is 'Tipo MIME da imagem de evidência.';
-comment on column ord_evidencia_os.bl_imagem is 'Conteúdo binário da imagem de evidência.';
+comment on column ord_evidencia_os.an_imagem_base64 is 'Conteúdo da imagem de evidência em Base64.';
 comment on column ord_evidencia_os.dt_inc is 'Data e hora de inclusão.';

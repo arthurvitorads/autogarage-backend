@@ -254,7 +254,7 @@ model OrdEvidenciaOs {
   an_nome          String
   an_descr         String   @default("")
   ca_mime          String
-  bl_imagem        Bytes
+  an_imagem_base64 String @db.Text
   dt_inc           DateTime @default(now()) @db.Timestamptz(6)
   ordem OrdOrdemServico @relation(fields: [cn_ordem], references: [cn_ordem], onDelete: Restrict, onUpdate: Cascade)
 

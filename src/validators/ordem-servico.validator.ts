@@ -142,15 +142,15 @@ export class OrdemServicoValidator {
   }
 
   static validarEvidencia(value: unknown) {
-    const { an_nome, an_descr, ca_mime, bl_imagem } = Data.object(value)
+    const { an_nome, an_descr, ca_mime, an_imagem_base64 } = Data.object(value)
     if (
-      typeof bl_imagem !== 'string' ||
-      bl_imagem.length > 4 * Math.ceil(MAX_ORDER_EVIDENCE_BYTES / 3) ||
-      !/^[A-Za-z0-9+/]+={0,2}$/.test(bl_imagem)
+      typeof an_imagem_base64 !== 'string' ||
+      an_imagem_base64.length > 4 * Math.ceil(MAX_ORDER_EVIDENCE_BYTES / 3) ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(an_imagem_base64)
     )
       throw new ApiError(400, 'Anexe uma imagem de até 1 MB.')
 
-    const image = Buffer.from(bl_imagem, 'base64')
+    const image = Buffer.from(an_imagem_base64, 'base64')
     const signatures = {
       'image/jpeg': () => image.subarray(0, 3).equals(Buffer.from([255, 216, 255])),
       'image/png': () => image.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')),
@@ -159,7 +159,7 @@ export class OrdemServicoValidator {
     }
     if (
       image.length > MAX_ORDER_EVIDENCE_BYTES ||
-      image.toString('base64') !== bl_imagem ||
+      image.toString('base64') !== an_imagem_base64 ||
       (ca_mime !== 'image/jpeg' && ca_mime !== 'image/png' && ca_mime !== 'image/webp') ||
       !signatures[ca_mime]()
     )
@@ -169,7 +169,7 @@ export class OrdemServicoValidator {
       an_nome: Data.text(an_nome, 'o nome da imagem').slice(0, 255),
       an_descr: this.descricaoEvidencia(an_descr),
       ca_mime,
-      bl_imagem: Uint8Array.from(image),
+      an_imagem_base64,
     }
   }
 
