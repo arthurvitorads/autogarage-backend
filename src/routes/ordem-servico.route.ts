@@ -25,8 +25,18 @@ export class OrdemServicoRoutes {
       this.controller.manutAltClassificacao,
       [['CADASTROS', 1]],
     )
-    router.post('/relatorios/ordensServico/view', this.controller.viewRelatorio, [['RELATORIOS', 2]], 200)
-    router.post('/relatorios/ordensServico/param', this.controller.paramRelatorio, [['RELATORIOS', 2]], 200)
+    router.post(
+      '/relatorios/ordensServico/view',
+      this.controller.viewRelatorio,
+      [['RELATORIOS', 2]],
+      200,
+    )
+    router.post(
+      '/relatorios/ordensServico/param',
+      this.controller.paramRelatorio,
+      [['RELATORIOS', 2]],
+      200,
+    )
     router.post('/ordensServico/view', this.controller.view, [['ORDEM_SERVICO', 2]], 200)
     router.manut(
       '/ordensServico/manut',
@@ -65,12 +75,7 @@ export class OrdemServicoRoutes {
       this.controller.manutAltModeloVeiculo,
       [['CADASTROS', 1]],
     )
-    router.post(
-      '/ordensServico/placa',
-      this.controller.consultarPlaca,
-      [['ORDEM_SERVICO', 1]],
-      200,
-    )
+    router.post('/ordensServico/placa', this.controller.consultarPlaca, [['ORDEM_SERVICO', 1]], 200)
     router.manut(
       '/ordensServico/evidencias/manut',
       'cn_evidencia',

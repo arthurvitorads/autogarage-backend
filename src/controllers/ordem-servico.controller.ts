@@ -21,7 +21,8 @@ export class OrdemServicoController {
 
   view = (request: FastifyRequest) => {
     const body = DataValidator.object(request.body ?? {})
-    if (Object.hasOwn(body, 'cn_ordem')) return this.service.detalhar(DataValidator.id(body.cn_ordem))
+    if (Object.hasOwn(body, 'cn_ordem'))
+      return this.service.detalhar(DataValidator.id(body.cn_ordem))
     const { page, limit, search } = PaginationValidator.parse(request.body)
     return this.service.view(
       page,

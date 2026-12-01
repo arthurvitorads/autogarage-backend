@@ -13,6 +13,8 @@ export class CatalogoRepository {
           an_referencia: true,
           ca_unidade: true,
           vl_venda: true,
+          qt_estoque: true,
+          qt_estoque_min: true,
         },
         orderBy: { cn_produto: 'asc' },
       }),

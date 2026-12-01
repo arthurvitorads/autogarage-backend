@@ -11,6 +11,7 @@ export class UnidadeValidator {
     return {
       an_descr: Data.text(data.an_descr, 'a descrição'),
       ca_sigla: abbreviation,
+      ...(data.bo_padrao === undefined ? {} : { bo_padrao: Data.boolean(data.bo_padrao) }),
     }
   }
 }

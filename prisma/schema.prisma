@@ -162,6 +162,7 @@ model CadUnidade {
   cn_unidade Int      @id @default(autoincrement())
   an_descr    String
   ca_sigla    String   @unique(map: "idx_cad_unidade_2")
+  bo_padrao   Boolean  @default(false)
   dt_inc      DateTime @default(now()) @db.Timestamptz(6)
   dt_alt      DateTime @default(now()) @db.Timestamptz(6)
   @@map("cad_unidade")

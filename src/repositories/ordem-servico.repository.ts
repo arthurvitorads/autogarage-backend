@@ -50,8 +50,16 @@ export class OrdemServicoRepository {
       tx.ordOrdemServico.findMany({
         ...janela,
         select: {
-          cn_ordem: true, nm_numero: true, cn_classificacao_os: true, ca_status: true,
-          an_placa: true, an_marca: true, an_modelo: true, dt_entrada: true, dt_previsao: true,
+          cn_ordem: true,
+          nm_numero: true,
+          cn_classificacao_os: true,
+          ca_status: true,
+          an_placa: true,
+          an_marca: true,
+          an_modelo: true,
+          dt_entrada: true,
+          dt_previsao: true,
+          dt_inicio: true,
           venda: { select: { cn_venda: true, ca_status: true } },
           pessoa: { select: { an_nome: true, an_razao_social: true } },
           _count: { select: { itens: true } },
@@ -70,34 +78,42 @@ export class OrdemServicoRepository {
       janela: { where: Prisma.OrdOrdemServicoWhereInput; skip: number; take: number },
     ) => PromiseLike<T[]>,
   ) {
-    return this.db.$transaction(async (tx) => {
-      const grupos = await tx.ordOrdemServico.groupBy({ by: ['ca_status'], where, _count: { _all: true } })
-      grupos.sort((a, b) =>
-        (prioridadeStatus.get(a.ca_status) ?? prioridadeStatus.size) -
-        (prioridadeStatus.get(b.ca_status) ?? prioridadeStatus.size) ||
-        a.ca_status.localeCompare(b.ca_status),
-      )
+    return this.db.$transaction(
+      async (tx) => {
+        const grupos = await tx.ordOrdemServico.groupBy({
+          by: ['ca_status'],
+          where,
+          _count: { _all: true },
+        })
+        grupos.sort(
+          (a, b) =>
+            (prioridadeStatus.get(a.ca_status) ?? prioridadeStatus.size) -
+              (prioridadeStatus.get(b.ca_status) ?? prioridadeStatus.size) ||
+            a.ca_status.localeCompare(b.ca_status),
+        )
 
-      const total = grupos.reduce((soma, grupo) => soma + grupo._count._all, 0)
-      const consultas: PromiseLike<T[]>[] = []
-      let skip = (page - 1) * limit
-      let restante = limit
-      for (const { ca_status, _count } of grupos) {
-        if (restante === 0) break
-        if (skip >= _count._all) {
-          skip -= _count._all
-          continue
+        const total = grupos.reduce((soma, grupo) => soma + grupo._count._all, 0)
+        const consultas: PromiseLike<T[]>[] = []
+        let skip = (page - 1) * limit
+        let restante = limit
+        for (const { ca_status, _count } of grupos) {
+          if (restante === 0) break
+          if (skip >= _count._all) {
+            skip -= _count._all
+            continue
+          }
+
+          const take = Math.min(restante, _count._all - skip)
+          consultas.push(consultar(tx, { where: { AND: [where, { ca_status }] }, skip, take }))
+          restante -= take
+          skip = 0
         }
 
-        const take = Math.min(restante, _count._all - skip)
-        consultas.push(consultar(tx, { where: { AND: [where, { ca_status }] }, skip, take }))
-        restante -= take
-        skip = 0
-      }
-
-      const ordens = (await Promise.all(consultas)).flat()
-      return { ordens, total }
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead })
+        const ordens = (await Promise.all(consultas)).flat()
+        return { ordens, total }
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    )
   }
 
   private filtrosConsulta(search: string, filters: IFiltroOrdemServico) {
@@ -379,6 +395,21 @@ export class OrdemServicoRepository {
                     dt_cancelamento: agora,
                     an_motivo_cancelamento: dados.an_motivo_cancelamento,
                   }
+        if (dados.acao === 'CANCELAR') {
+          const produtos = await transaction.ordItemOs.groupBy({
+            by: ['cn_produto'],
+            where: { cn_ordem: id, ca_tipo: 'PRODUTO', cn_produto: { not: null } },
+            _sum: { qt_quantidade: true },
+            orderBy: { cn_produto: 'asc' },
+          })
+          for (const { cn_produto, _sum } of produtos) {
+            if (cn_produto === null || _sum.qt_quantidade === null) continue
+            await transaction.cadProduto.update({
+              where: { cn_produto },
+              data: { qt_estoque: { increment: _sum.qt_quantidade }, dt_alt: agora },
+            })
+          }
+        }
         return transaction.ordOrdemServico.update({
           where: { cn_ordem: id },
           data: dados.acao === 'REABRIR' ? data : { ...data, dt_alt: agora },
@@ -408,7 +439,8 @@ export class OrdemServicoRepository {
           const classificacao = await transaction.ordClassificacaoOs.findUnique({
             where: { cn_classificacao_os: data.cn_classificacao_os },
           })
-          if (!classificacao?.bo_sts_reg) throw new ApiError(400, 'Selecione uma classificação ativa.')
+          if (!classificacao?.bo_sts_reg)
+            throw new ApiError(400, 'Selecione uma classificação ativa.')
         }
 
         let nomeResponsavel = existente?.an_responsavel ?? ''

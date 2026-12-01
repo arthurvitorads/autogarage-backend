@@ -23,7 +23,12 @@ export class PessoaRoutes {
       ],
       200,
     )
-    router.post('/faturamento/clientes/param', this.controller.paramClientes, [['FATURAMENTO', 1]], 200)
+    router.post(
+      '/faturamento/clientes/param',
+      this.controller.paramClientes,
+      [['FATURAMENTO', 1]],
+      200,
+    )
     router.post(
       '/ordensServico/clientes/param',
       this.controller.paramClientes,

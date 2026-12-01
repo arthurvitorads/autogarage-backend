@@ -31,7 +31,8 @@ export class OrdemServicoService {
         cn_classificacao_os: cn_classificacao_os?.toString() ?? null,
         an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
         cn_venda: venda?.cn_venda.toString() ?? null,
-        bo_pode_reabrir: campos.ca_status === 'FINALIZADO' && (!venda || venda.ca_status === 'CANCELADA'),
+        bo_pode_reabrir:
+          campos.ca_status === 'FINALIZADO' && (!venda || venda.ca_status === 'CANCELADA'),
         bo_tem_itens: _count.itens > 0,
       })),
       pagination: ApiResponse.pagination(page, limit, total),
@@ -55,10 +56,12 @@ export class OrdemServicoService {
       this.ordemServico.paramVeiculos(),
     ])
     return {
-      clientes: pessoas.map((pessoa) => ({
-        cn_pessoa: pessoa.cn_pessoa.toString(),
-        an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
-      })).sort((a, b) => a.an_cliente.localeCompare(b.an_cliente, 'pt-BR')),
+      clientes: pessoas
+        .map((pessoa) => ({
+          cn_pessoa: pessoa.cn_pessoa.toString(),
+          an_cliente: pessoa.an_nome ?? pessoa.an_razao_social ?? '',
+        }))
+        .sort((a, b) => a.an_cliente.localeCompare(b.an_cliente, 'pt-BR')),
       marcas,
     }
   }
@@ -79,7 +82,11 @@ export class OrdemServicoService {
   }
 
   async manutModeloVeiculo(id: number | null, cn_marca_veiculo: number, an_descr: string) {
-    const { cn_mod_veiculo } = await this.ordemServico.manutModeloVeiculo(id, cn_marca_veiculo, an_descr)
+    const { cn_mod_veiculo } = await this.ordemServico.manutModeloVeiculo(
+      id,
+      cn_marca_veiculo,
+      an_descr,
+    )
     return { cn_mod_veiculo }
   }
 

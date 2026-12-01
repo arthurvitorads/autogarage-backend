@@ -8,7 +8,10 @@ export class CategoriaServicoRepository {
   private readonly campos = { cn_categ_serv: true, an_descr: true }
 
   view() {
-    return this.db.cadCategoriaServico.findMany({ select: this.campos, orderBy: { an_descr: 'asc' } })
+    return this.db.cadCategoriaServico.findMany({
+      select: this.campos,
+      orderBy: { an_descr: 'asc' },
+    })
   }
 
   manutInc(values: IManutCategoriaServico) {

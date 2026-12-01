@@ -90,7 +90,8 @@ export class OrdemServicoValidator {
         : {
             cn_responsaveis: [...new Set(this.validarLista(data.cn_responsaveis, 50).map(Data.id))],
           }),
-      cn_classificacao_os: data.cn_classificacao_os == null ? null : Data.id(data.cn_classificacao_os),
+      cn_classificacao_os:
+        data.cn_classificacao_os == null ? null : Data.id(data.cn_classificacao_os),
       dt_entrada: entrada,
       dt_previsao: previsao,
       an_placa: this.validarPlaca(data.an_placa),

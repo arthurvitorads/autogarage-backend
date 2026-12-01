@@ -1,6 +1,10 @@
 import { ApiResponse } from '../http/api-response.js'
 import type { IFaturamentoRepository } from '../repositories/faturamento.repository.js'
-import type { IFiltroRankingVenda, IFiltroRelatorioVenda, IManutVenda } from '../interfaces/faturamento.js'
+import type {
+  IFiltroRankingVenda,
+  IFiltroRelatorioVenda,
+  IManutVenda,
+} from '../interfaces/faturamento.js'
 import { FaturamentoModel } from '../models/faturamento.model.js'
 import { ApiError } from '../interfaces/error.js'
 
@@ -11,7 +15,9 @@ export class FaturamentoService {
     const { vendas, total } = await this.faturamento.view(page, limit, search, filtros)
     return ApiResponse.page({
       dados: vendas.map(({ cn_venda, vl_total, ...campos }) => ({
-        ...campos, cn_venda: cn_venda.toString(), vl_total: Number(vl_total),
+        ...campos,
+        cn_venda: cn_venda.toString(),
+        vl_total: Number(vl_total),
       })),
       pagination: ApiResponse.pagination(page, limit, total),
     })
@@ -25,7 +31,10 @@ export class FaturamentoService {
     const { vendas, total } = await this.faturamento.viewRelatorio(page, limit, filtros)
     return ApiResponse.page({
       dados: vendas.map(({ cn_venda, cn_ordem, vl_total, ...venda }) => ({
-        ...venda, cn_venda: cn_venda.toString(), bo_com_ordem: cn_ordem !== null, vl_total: Number(vl_total),
+        ...venda,
+        cn_venda: cn_venda.toString(),
+        bo_com_ordem: cn_ordem !== null,
+        vl_total: Number(vl_total),
       })),
       pagination: ApiResponse.pagination(page, limit, total),
     })
@@ -33,9 +42,12 @@ export class FaturamentoService {
 
   async paramRelatorio() {
     const clientes = await this.faturamento.paramRelatorio()
-    return clientes.map(({ cn_pessoa, an_nome, an_razao_social }) => ({
-      cn_pessoa: cn_pessoa.toString(), an_cliente: an_nome ?? an_razao_social ?? '',
-    })).sort((a, b) => a.an_cliente.localeCompare(b.an_cliente, 'pt-BR'))
+    return clientes
+      .map(({ cn_pessoa, an_nome, an_razao_social }) => ({
+        cn_pessoa: cn_pessoa.toString(),
+        an_cliente: an_nome ?? an_razao_social ?? '',
+      }))
+      .sort((a, b) => a.an_cliente.localeCompare(b.an_cliente, 'pt-BR'))
   }
 
   viewRanking(filtros: IFiltroRankingVenda) {

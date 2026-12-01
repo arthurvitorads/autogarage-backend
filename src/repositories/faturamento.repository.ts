@@ -1,5 +1,10 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
-import type { IFiltroRankingVenda, IFiltroRelatorioVenda, IManutVenda, TStatusVenda } from '../interfaces/faturamento.js'
+import type {
+  IFiltroRankingVenda,
+  IFiltroRelatorioVenda,
+  IManutVenda,
+  TStatusVenda,
+} from '../interfaces/faturamento.js'
 import { ApiError } from '../interfaces/error.js'
 import { createHash } from 'node:crypto'
 
@@ -32,8 +37,13 @@ export class FaturamentoRepository {
       this.db.fatVenda.findMany({
         where,
         select: {
-          cn_venda: true, nm_ordem: true, an_cliente: true, ca_status: true,
-          vl_total: true, dt_inc: true, dt_faturamento: true,
+          cn_venda: true,
+          nm_ordem: true,
+          an_cliente: true,
+          ca_status: true,
+          vl_total: true,
+          dt_inc: true,
+          dt_faturamento: true,
         },
         skip: (page - 1) * limit,
         take: limit,
@@ -51,7 +61,9 @@ export class FaturamentoRepository {
         where: { dt_inc: this.intervalo(filtros) },
         _count: { _all: true },
       }),
-      this.db.$queryRaw<{ mes: string; total: Prisma.Decimal; produtos: Prisma.Decimal; servicos: Prisma.Decimal }[]>`
+      this.db.$queryRaw<
+        { mes: string; total: Prisma.Decimal; produtos: Prisma.Decimal; servicos: Prisma.Decimal }[]
+      >`
         with periodo as (
           select date_trunc('month', now() at time zone 'America/Sao_Paulo') as atual
         ), meses as (
@@ -82,9 +94,14 @@ export class FaturamentoRepository {
       `,
     ])
     return {
-      contagens: Object.fromEntries(contagens.map(({ ca_status, _count }) => [ca_status, _count._all])),
+      contagens: Object.fromEntries(
+        contagens.map(({ ca_status, _count }) => [ca_status, _count._all]),
+      ),
       meses: meses.map(({ mes, total, produtos, servicos }) => ({
-        mes, total: Number(total), produtos: Number(produtos), servicos: Number(servicos),
+        mes,
+        total: Number(total),
+        produtos: Number(produtos),
+        servicos: Number(servicos),
       })),
     }
   }
@@ -93,14 +110,24 @@ export class FaturamentoRepository {
     const where: Prisma.FatVendaWhereInput = {
       ...(filtros.status?.length ? { ca_status: { in: filtros.status } } : {}),
       ...(filtros.cliente?.length ? { cn_pessoa: { in: filtros.cliente } } : {}),
-      ...(filtros.comOrdem === undefined ? {} : { cn_ordem: filtros.comOrdem ? { not: null } : null }),
+      ...(filtros.comOrdem === undefined
+        ? {}
+        : { cn_ordem: filtros.comOrdem ? { not: null } : null }),
       ...(filtros.inicio || filtros.fim ? { dt_inc: this.intervalo(filtros) } : {}),
     }
     const [vendas, total] = await this.db.$transaction([
       this.db.fatVenda.findMany({
         where,
-        select: { cn_venda: true, cn_ordem: true, nm_ordem: true, an_cliente: true, ca_status: true,
-          vl_total: true, dt_inc: true, dt_faturamento: true },
+        select: {
+          cn_venda: true,
+          cn_ordem: true,
+          nm_ordem: true,
+          an_cliente: true,
+          ca_status: true,
+          vl_total: true,
+          dt_inc: true,
+          dt_faturamento: true,
+        },
         orderBy: { cn_venda: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
@@ -127,7 +154,12 @@ export class FaturamentoRepository {
       },
       _sum: { qt_quantidade: true },
       _max: { an_descr: true },
-      orderBy: [{ _sum: { qt_quantidade: 'desc' } }, { ca_tipo: 'asc' }, { cn_produto: 'asc' }, { cn_servico: 'asc' }],
+      orderBy: [
+        { _sum: { qt_quantidade: 'desc' } },
+        { ca_tipo: 'asc' },
+        { cn_produto: 'asc' },
+        { cn_servico: 'asc' },
+      ],
     })
     return grupos.map((item) => ({
       ca_tipo: item.ca_tipo,
@@ -138,7 +170,10 @@ export class FaturamentoRepository {
   }
 
   private intervalo(filtros: IFiltroRankingVenda | IFiltroRelatorioVenda) {
-    return { ...(filtros.inicio ? { gte: filtros.inicio } : {}), ...(filtros.fim ? { lte: filtros.fim } : {}) }
+    return {
+      ...(filtros.inicio ? { gte: filtros.inicio } : {}),
+      ...(filtros.fim ? { lte: filtros.fim } : {}),
+    }
   }
 
   detalhar(id: bigint) {
@@ -211,7 +246,11 @@ export class FaturamentoRepository {
 
   manutCancelar(id: bigint) {
     return this.transacao(async (tx) => {
-      await this.buscarVenda(tx, id, 'ABERTA')
+      const venda = await this.buscarVenda(tx, id, 'ABERTA', 'FATURADA')
+      if (venda.ca_status === 'FATURADA') {
+        const ordem = venda.cn_ordem === null ? null : await this.buscarOrdem(tx, venda.cn_ordem)
+        await this.movimentarEstoque(tx, venda.itens, ordem?.itens ?? [], true)
+      }
       return tx.fatVenda.update({
         where: { cn_venda: id },
         data: { ca_status: 'CANCELADA', cn_ordem: null, dt_alt: new Date() },
@@ -239,10 +278,10 @@ export class FaturamentoRepository {
     })
   }
 
-  private async buscarVenda(tx: Prisma.TransactionClient, id: bigint, status: TStatusVenda) {
+  private async buscarVenda(tx: Prisma.TransactionClient, id: bigint, ...statuses: TStatusVenda[]) {
     const venda = await tx.fatVenda.findUnique({ where: { cn_venda: id }, include: incluirItens })
     if (!venda) throw new ApiError(404, 'Venda não encontrada.')
-    if (venda.ca_status !== status)
+    if (!statuses.some((status) => venda.ca_status === status))
       throw new ApiError(409, 'Operação indisponível para o status da venda.')
     return venda
   }
@@ -395,5 +434,14 @@ export class FaturamentoRepository {
 
 export type IFaturamentoRepository = Pick<
   FaturamentoRepository,
-  'view' | 'viewResumo' | 'viewRelatorio' | 'paramRelatorio' | 'viewRanking' | 'detalhar' | 'manutInc' | 'manutFaturar' | 'manutCancelar' | 'manutEstornar'
+  | 'view'
+  | 'viewResumo'
+  | 'viewRelatorio'
+  | 'paramRelatorio'
+  | 'viewRanking'
+  | 'detalhar'
+  | 'manutInc'
+  | 'manutFaturar'
+  | 'manutCancelar'
+  | 'manutEstornar'
 >
