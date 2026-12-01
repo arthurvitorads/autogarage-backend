@@ -12,7 +12,7 @@ export class PessoaController {
   constructor(private readonly service: PessoaService) {}
 
   param = () => this.service.param()
-  paramVenda = () => this.service.param(true)
+  paramClientes = () => this.service.param(true)
   consultarCliente = (request: FastifyRequest) => {
     const { cn_pessoa, cn_ordem } = DataValidator.object(request.body)
     const orderId = cn_ordem === undefined ? undefined : DataValidator.id(cn_ordem)

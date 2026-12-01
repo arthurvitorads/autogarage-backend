@@ -23,7 +23,13 @@ export class PessoaRoutes {
       ],
       200,
     )
-    router.post('/faturamento/clientes/param', this.controller.paramVenda, [['FATURAMENTO', 1]], 200)
+    router.post('/faturamento/clientes/param', this.controller.paramClientes, [['FATURAMENTO', 1]], 200)
+    router.post(
+      '/ordensServico/clientes/param',
+      this.controller.paramClientes,
+      [['ORDEM_SERVICO', 1]],
+      200,
+    )
     router.manut('/pessoa/manut', 'cn_pessoa', this.controller.manutInc, this.controller.manutAlt, [
       ['CADASTROS', 1],
     ])
